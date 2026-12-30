@@ -38,6 +38,27 @@ pub fn built_in(package: &'static str, depth: usize) {
     }
 }
 
+/// [`built_in`] for a program that can outlive the folder it was built in, such as one from a
+/// package. `EXACT_CHECKOUT` then names the checkout it reads. `EXACT_ROOT` has no effect here,
+/// because scripts set it for the programs of another checkout.
+pub fn built_in_or_named(package: &'static str, depth: usize) -> Result<(), String> {
+    let Some(named) = std::env::var_os("EXACT_CHECKOUT") else {
+        built_in(package, depth);
+        return Ok(());
+    };
+    let checkout = std::path::absolute(&named)
+        .ok()
+        .filter(|dir| is_checkout(dir))
+        .ok_or_else(|| {
+            format!(
+                "EXACT_CHECKOUT is {:?}, which is no exact3 checkout (it has no contract/cli/Cargo.toml)",
+                named
+            )
+        })?;
+    let _ = BUILT_IN.set(Box::leak(checkout.into_boxed_path()));
+    Ok(())
+}
+
 /// The checkout this code was built in. A program names it with [`built_in`], so
 /// this still returns its path once it is gone. A library built outside the
 /// checkout, as for most apps' build scripts, holds the path (`build.rs`).

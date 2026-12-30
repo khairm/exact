@@ -629,6 +629,45 @@ fn exact_reads_the_checkout_it_was_built_in_from_inside_another() {
 }
 
 #[test]
+fn seeded_exact_reads_the_checkout_that_a_setting_names() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = tmp.path().join("app");
+    std::fs::create_dir_all(&app).unwrap();
+    std::fs::write(
+        app.join("app.contract"),
+        "use readText from \"@exact/clipboard\"\n\ncomponent App\n  view\n    text \"hi\"\n",
+    )
+    .unwrap();
+    std::fs::write(
+        app.join("app.json"),
+        r#"{"app":{"id":"example.copy","name":"Copy"},"grants":["clipboard.read"],"packages":["@exact/clipboard"]}"#,
+    )
+    .unwrap();
+    let check = || {
+        let output = Command::new(env!("CARGO_BIN_EXE_exact"))
+            .args(["check", "app.contract", "--json"])
+            .current_dir(&app)
+            .env("EXACT_CHECKOUT", tmp.path())
+            .env_remove("EXACT_TOOLCHAIN_ROOT")
+            .output()
+            .unwrap();
+        serde_json::from_slice::<Value>(&output.stdout).unwrap()
+    };
+    let refused = check();
+    let finding = &refused["findings"][0];
+    assert_eq!(finding["id"], "build.host-unavailable", "{refused}");
+    let message = finding["message"].as_str().unwrap();
+    assert!(message.starts_with("EXACT_CHECKOUT is "), "{message}");
+
+    // This checkout has no clipboard, and the one that built the program does.
+    let contract = tmp.path().join("contract/cli");
+    std::fs::create_dir_all(&contract).unwrap();
+    std::fs::write(contract.join("Cargo.toml"), "").unwrap();
+    let said = check().to_string();
+    assert!(said.contains("module `@exact/clipboard` is not"), "{said}");
+}
+
+#[test]
 fn an_output_folder_with_the_name_of_an_app_file_is_refused() {
     for (host, file) in [("ios", "x/app.ipa"), ("android", "x/app.apk")] {
         let (_, message) = refused(&["build", host, "--out", file, "--json"]);

@@ -416,6 +416,18 @@ fn seeded_windows_installed_build_never_publishes() {
     for option in [["--profile", "enterprise"], ["--sign-identity", "test"]] {
         assert_eq!(installed(&["build", "windows", option[0], option[1]]).0, 2);
     }
+    for (host, target, why) in [
+        (
+            "windows",
+            "x86_64-unknown-linux-gnu",
+            "names a Windows computer",
+        ),
+        ("web", "x86_64-pc-windows-msvc", "--target requires windows"),
+    ] {
+        let (code, refusal) = installed(&["build", host, "--target", target]);
+        assert_eq!(code, 2, "{refusal}");
+        assert!(refusal["findings"].to_string().contains(why), "{refusal}");
+    }
 }
 
 #[test]

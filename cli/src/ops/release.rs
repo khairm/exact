@@ -852,6 +852,9 @@ fn refused_options(request: &Request, host: &str, standalone: bool) -> Option<Ou
             "--notary-key, --notary-key-id and --notary-issuer require macos",
         ));
     }
+    if host != "windows" && request.string("target").is_some() {
+        return Some(usage("--target requires windows"));
+    }
     if host == "linux" {
         return super::linux::refused_options(request);
     }
@@ -902,8 +905,20 @@ fn refused_windows_options(request: &Request, profile: DistributionProfile) -> O
         return Some(usage("Use the direct profile for a Windows build plan."));
     }
     for (name, value) in &request.args {
-        if value.is_some() && !matches!(*name, "profile" | "out") {
+        if value.is_some() && !matches!(*name, "profile" | "out" | "target") {
             return Some(usage(format!("Windows builds do not accept --{name}.")));
+        }
+    }
+    if let Some(target) = request.string("target") {
+        if super::windows::platform(target).is_err() {
+            return Some(usage(
+                "--target names a Windows computer, such as x86_64-pc-windows-msvc.",
+            ));
+        }
+        if cfg!(windows) && target != TARGET {
+            return Some(usage(
+                "On Windows a program is built for this computer. Omit --target.",
+            ));
         }
     }
     (request.flag("unsigned") || request.flag("allow-unpinned-host-pack"))

@@ -20,8 +20,8 @@ use windows_sys::Win32::{
 };
 
 pub(in crate::ops) fn publish(root: &Path, dir: &Path) -> Result<WindowsStart, Unpublished> {
-    platform()?;
-    let package = compile_for(root, false, true)?;
+    platform(TARGET)?;
+    let package = compile_for(root, false, true, TARGET)?;
     let (exe, _) = package.host(root, package.tool(false)?, false, dir, false)?;
     fs::write(dir.join(PACKAGE), package.bytes).map_err(|e| e.to_string())?;
     Ok(Box::new(move || {

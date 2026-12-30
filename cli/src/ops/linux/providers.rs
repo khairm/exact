@@ -1111,6 +1111,7 @@ pub(super) fn link(
         manifest: &manifest,
         builds: &root.join("target/exact-linux/modules/v1"),
         key: version,
+        cross: None,
     };
     let built = ("exact-linux-provider", &*output.join("app"));
     sdk.build(

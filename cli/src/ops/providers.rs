@@ -234,6 +234,8 @@ pub(super) struct Sdk<'a> {
     /// The folder for up to four builds, and the key of this one.
     pub builds: &'a Path,
     pub key: [u8; 32],
+    /// The Windows target of a program that another system compiles.
+    pub cross: Option<&'a str>,
 }
 
 impl Sdk<'_> {
@@ -311,6 +313,9 @@ impl Sdk<'_> {
         if release {
             cargo.arg("--release");
         }
+        if let Some(target) = self.cross {
+            cargo.args(["--target", target]);
+        }
         configure(&mut cargo, &target, vendor)?;
         let result = cargo
             .args(["--", "--emit=dep-info=inputs.d"])
@@ -326,8 +331,10 @@ impl Sdk<'_> {
             ));
         }
         stage.verify_inputs(&cwd.join("inputs.d"))?;
-        let program = format!("{program}{}", std::env::consts::EXE_SUFFIX);
-        let built = target.join(if release { "release" } else { "debug" });
+        let suffix = self.cross.map_or(std::env::consts::EXE_SUFFIX, |_| ".exe");
+        let program = format!("{program}{suffix}");
+        let built = target.join(self.cross.unwrap_or_default());
+        let built = built.join(if release { "release" } else { "debug" });
         fs::copy(built.join(program), output).map_err(io)?;
         Ok(())
     }

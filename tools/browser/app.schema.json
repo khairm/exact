@@ -2594,6 +2594,22 @@
                   "pattern": "^/[A-Za-z0-9._~/-]*$",
                   "x-hint": "Write a literal Wear path such as /sync. Use letters, digits, slash, dot, underscore, tilde and hyphen.",
                   "description": "The exact path of the watch data items."
+                },
+                "prefix": {
+                  "type": "boolean",
+                  "default": false,
+                  "description": "Receive every path that starts with path."
+                },
+                "requests": {
+                  "type": "boolean",
+                  "default": false,
+                  "description": "Also answer what the watch asks with MessageClient.sendRequest under this path, in onRequest."
+                },
+                "capability": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_]+$",
+                  "x-hint": "Write the name of the capability without a slash, such as charge_watch.",
+                  "description": "The capability of the watch app whose changes reach onCapabilityChanged."
                 }
               },
               "description": "Receive Wear OS data changes even while the app is closed."

@@ -1,0 +1,68 @@
+# What this fork changes in expo/exact. A change starts with its branch and its place at Expo, and its files follow.
+# Only these files and .fork/ may differ from Expo. A line goes when Expo takes the change.
+
+android-allow-backup fork-only
+  android/tool/src/activity.rs
+  android/tool/src/hybrid_verify.rs
+  android/tool/src/hybrid_verify/manifest.rs
+  android/tool/src/hybrid_verify/package.rs
+  android/tool/src/hybrid_verify/package/tests.rs
+  android/tool/src/hybrid_verify/rtl_tests.rs
+  android/tool/src/hybrid_verify_tests.rs
+  android/tool/src/native_views.rs
+  android/tool/src/native_views/resources.rs
+  contract/cli/tests/it/manifest_icons.rs
+  contract/reference/APP-JSON.md
+  docs/site/pages/data.md
+  llp/1224.000-cfg-matrix-hardening-symbol-parity-and-android-apk-verification.rfc.md
+  toolchain/mobile_release.py
+  toolchain/tests/mobile_products.py
+  tools/browser/app.schema.json
+
+windows-from-linux fork-only
+  cli/REFERENCE.md
+  cli/src/ops/linux/providers.rs
+  cli/src/ops/providers.rs
+  cli/src/ops/release.rs
+  cli/src/ops/windows.rs
+  cli/src/ops/windows/providers.rs
+  cli/src/ops/windows/providers/tests.rs
+  cli/src/ops/windows/tests_host.rs
+  cli/tables/operations.toml
+  cli/tests/arguments.rs
+  docs/site/pages/platforms/windows.md
+  llp/1271.001-windows-commands-and-packaging.rfc.md
+
+android-wear-requests fork-only
+  android/tool/src/native_views/wear.rs
+  android/tool/src/native_views_tests/car_tests.rs
+  contract/reference/APP-JSON.md
+  llp/1172.008.003-app-owned-native-modules.rfc.md
+  tools/browser/app.schema.json
+
+desktop-window-tray-popup fork-only
+  cli/tests/module/installed.rs
+  docs/site/pages/platforms/windows.md
+  host/windows/app/src/modules.rs
+  host/windows/app/tests/fixtures/bounds.contract
+  host/windows/app/tests/placing.rs
+  host/windows/app/tests/support/bounds.rs
+  host/windows/src/win32.rs
+  host/windows/src/win32/popup.rs
+  host/windows/src/win32/shell.rs
+  host/windows/src/win32/tray.rs
+  llp/1172.008.003-app-owned-native-modules.rfc.md
+  llp/1271.008-windows-native-modules.rfc.md
+  modules/AUTHORING.md
+  modules/BUILTINS.md
+  modules/schema/src/codegen.rs
+  modules/schema/src/local/install/desktop-window/Provider.swift
+  modules/schema/src/local/install/desktop-window/lib.rs
+  modules/schema/src/local/install/desktop-window/module.contract
+  modules/schema/src/local/install/desktop-window/popup.contract
+
+exact-source-folder fork-only
+  cli/src/main.rs
+  cli/tests/arguments.rs
+  contract/cli/src/root.rs
+  llp/1174-an-app-without-rust-is-checked-and-web-built-without-rust.rfc.md

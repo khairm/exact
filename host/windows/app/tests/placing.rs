@@ -4,17 +4,23 @@
 #![allow(dead_code)]
 #[path = "../../../../modules/schema/src/local/install/desktop-window/lib.rs"]
 mod provider;
-use provider::{placed, Display};
+use provider::{beside, placed, Display};
 
 /// Stands in for the interface that the app's build generates.
 mod api {
     pub use exact_windows_app::modules::Context;
     pub use windows_sys;
-    use windows_sys::Win32::Foundation::HWND;
+    use windows_sys::Win32::Foundation::{HWND, RECT};
     pub fn app_window() -> Option<HWND> {
         None
     }
     pub fn hold_shape(_: HWND, _: f64) {}
+    pub fn set_popup(_: HWND, _: bool) -> bool {
+        false
+    }
+    pub fn status_item() -> Option<RECT> {
+        None
+    }
     pub fn shaped(_: HWND, _: f64) -> Option<[i32; 2]> {
         None
     }
@@ -28,6 +34,13 @@ mod api {
     }
     pub struct SetAspectRatioArgs {
         pub ratio: f64,
+    }
+    pub struct SetPopupArgs {
+        pub popup: bool,
+    }
+    pub struct PlaceAtStatusItemArgs {
+        pub width: f64,
+        pub height: f64,
     }
     pub struct WindowBounds {
         pub screen_x: f64,
@@ -50,6 +63,12 @@ mod api {
             &mut self,
             context: &Context,
             args: SetAspectRatioArgs,
+        ) -> Result<bool, String>;
+        fn set_popup(&mut self, context: &Context, args: SetPopupArgs) -> Result<bool, String>;
+        fn place_at_status_item(
+            &mut self,
+            context: &Context,
+            args: PlaceAtStatusItemArgs,
         ) -> Result<bool, String>;
     }
 }
@@ -102,4 +121,38 @@ fn seeded_the_title_bar_stays_in_reach() {
     ] {
         assert_eq!(placed(&displays, asked), pixels, "{asked:?}");
     }
+}
+
+#[test]
+fn seeded_a_popup_stands_beside_the_icon_on_any_side_of_the_display() {
+    let displays = displays();
+    let bottom = [0., 1728., 2880., 1800.];
+    let icon = |x: f64, y: f64| Some([x - 24., y - 24., x + 24., y + 24.]);
+    for (bar, icon, pixels) in [
+        // Over the icon, and no nearer than 8 units to the edge of the display.
+        (bottom, icon(2024., 1764.), [1754., 996., 2294., 1716.]),
+        (bottom, icon(2824., 1764.), [2328., 996., 2868., 1716.]),
+        // Without an icon on the taskbar, at the end with the clock.
+        (bottom, None, [2328., 996., 2868., 1716.]),
+        (bottom, icon(2024., 1624.), [2328., 996., 2868., 1716.]),
+        // The taskbar of the other display, at its scale.
+        ([-1920., 1032., 0., 1080.], None, [-368., 544., -8., 1024.]),
+        // At the top, on the left and on the right, while the taskbar hides itself.
+        (
+            [0., 0., 2880., 72.],
+            icon(2024., 36.),
+            [1754., 84., 2294., 804.],
+        ),
+        (
+            [0., 0., 120., 1800.],
+            icon(60., 924.),
+            [132., 564., 672., 1284.],
+        ),
+        ([2760., 0., 2880., 1800.], None, [2208., 996., 2748., 1716.]),
+    ] {
+        let stands = beside(&displays, bar, icon, [360., 480.]);
+        assert_eq!(stands, pixels, "{bar:?} {icon:?}");
+    }
+    let short = beside(&displays, bottom, None, [360., 5000.]);
+    assert_eq!(short, [2328., 12., 2868., 1716.]);
 }

@@ -238,8 +238,15 @@ fn seeded_a_desktop_app_moves_its_window_without_a_press() {
     assert!(passed, "{said}");
     let page =
         include_str!("../../../modules/schema/src/local/install/desktop-window/reader.contract");
+    let popup =
+        include_str!("../../../modules/schema/src/local/install/desktop-window/popup.contract");
     let guide = include_str!("../../../modules/AUTHORING.md");
-    assert!(guide.contains(page), "the guide has another page");
+    for page in [popup, page] {
+        assert!(guide.contains(page), "the guide has another page");
+    }
+    fs::write(app.join("app.contract"), popup).unwrap();
+    let (passed, said) = run("check windows");
+    assert!(passed, "{said}");
     fs::write(app.join("app.contract"), page).unwrap();
     let (passed, said) = run("check macos");
     assert!(passed, "{said}");

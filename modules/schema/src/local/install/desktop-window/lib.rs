@@ -1,6 +1,7 @@
-//! Places the app's window and holds the shape of its page.
+//! Places the app's window, also beside its icon, and holds the shape of its page.
 use super::api::windows_sys::{
     core::BOOL,
+    w,
     Win32::{
         Foundation::{HWND, LPARAM, RECT},
         Graphics::{Dwm::*, Gdi::*},
@@ -8,8 +9,9 @@ use super::api::windows_sys::{
     },
 };
 use super::api::{
-    app_window, hold_shape, shaped, Context, GetWindowBoundsArgs, Operations, SetAspectRatioArgs,
-    SetBoundsArgs, WindowBounds,
+    app_window, hold_shape, set_popup, shaped, status_item, Context, GetWindowBoundsArgs,
+    Operations, PlaceAtStatusItemArgs, SetAspectRatioArgs, SetBoundsArgs, SetPopupArgs,
+    WindowBounds,
 };
 use std::{
     array::from_fn,
@@ -27,6 +29,8 @@ const STEP: Duration = Duration::from_millis(16);
 const MOVE: Duration = Duration::from_millis(200);
 /// What a person needs of the title bar to drag the window: its buttons take 138 of the width.
 const GRIP: [f64; 2] = [200., 32.];
+/// Units between a popup and the taskbar.
+const GAP: f64 = 8.;
 
 /// An animated move, and what stops it.
 #[derive(Default)]
@@ -60,20 +64,10 @@ impl Operations for Provider {
 
     /// False if a newer call or the person's hand ends the move early.
     fn set_bounds(&mut self, context: &Context, args: SetBoundsArgs) -> Result<bool, String> {
-        for (name, value) in [("width", args.width), ("height", args.height)] {
-            if value <= 0. {
-                return Err(format!("{name}: Give a size above 0."));
-            }
-        }
-        // The newest call wins, from where the window is now.
-        if let Some((thread, stop)) = self.0.take() {
-            stop.store(true, Relaxed);
-            let _ = thread.join();
-        }
-        let window = own()?;
-        if unsafe { taken(window) } {
+        positive(args.width, args.height)?;
+        let Some(window) = self.stop()? else {
             return Ok(false);
-        }
+        };
         let [x, y] = [args.x, args.y].map(|n| n.clamp(-1e6, 1e6));
         // Windows widens a smaller window after it is placed.
         let least = unsafe { least(window) }?;
@@ -133,6 +127,53 @@ impl Operations for Provider {
         let to = reachable(&displays, display, [seen[0], seen[1], right, bottom]);
         unsafe { settle(window, &displays, to) }
     }
+
+    fn set_popup(&mut self, _: &Context, args: SetPopupArgs) -> Result<bool, String> {
+        let Some(window) = self.stop()? else {
+            return Ok(false);
+        };
+        unsafe { normal(window) };
+        Ok(set_popup(window, args.popup))
+    }
+
+    fn place_at_status_item(
+        &mut self,
+        _: &Context,
+        args: PlaceAtStatusItemArgs,
+    ) -> Result<bool, String> {
+        positive(args.width, args.height)?;
+        let Some(window) = self.stop()? else {
+            return Ok(false);
+        };
+        let least = unsafe { least(window) }?;
+        let size = [args.width.max(least[0]), args.height.max(least[1])];
+        let (displays, bar) = unsafe { (displays()?, taskbar()?) };
+        let to = beside(&displays, bar, status_item().map(edges), size);
+        unsafe { normal(window) };
+        unsafe { settle(window, &displays, to) }
+    }
+}
+
+impl Provider {
+    /// The window, where a move that still ran leaves it. The newest call wins. `None` while the
+    /// person has the window.
+    fn stop(&mut self) -> Result<Option<HWND>, String> {
+        if let Some((thread, stop)) = self.0.take() {
+            stop.store(true, Relaxed);
+            let _ = thread.join();
+        }
+        let window = own()?;
+        Ok((!unsafe { taken(window) }).then_some(window))
+    }
+}
+
+fn positive(width: f64, height: f64) -> Result<(), String> {
+    for (name, value) in [("width", width), ("height", height)] {
+        if value <= 0. {
+            return Err(format!("{name}: Give a size above 0."));
+        }
+    }
+    Ok(())
 }
 
 fn own() -> Result<HWND, String> {
@@ -206,6 +247,47 @@ fn reachable(displays: &[Display], display: &Display, frame: Edges) -> Edges {
     let left = left.min(work[2] - across).max(work[0] + across - width);
     let top = top.min(work[3] - down).max(work[1]);
     [left, top, left + width, top + height]
+}
+
+/// The pixels of a window of `size` units beside the taskbar `bar`: at the middle of `icon`, or at
+/// the end with the clock if the taskbar does not show it.
+pub fn beside(displays: &[Display], bar: Edges, icon: Option<Edges>, size: [f64; 2]) -> Edges {
+    let display = nearest(displays, bar, |d| d.area);
+    let middle = |r: Edges, n: usize| (r[n] + r[n + 2]) / 2.;
+    let along = usize::from(bar[3] - bar[1] > bar[2] - bar[0]);
+    let across = 1 - along;
+    let leads = middle(bar, across) < middle(display.area, across);
+    // A taskbar that hides itself takes nothing from the work area.
+    let mut free = display.work;
+    match leads {
+        true => free[across] = free[across].max(bar[across + 2]),
+        false => free[across + 2] = free[across + 2].min(bar[across]),
+    }
+    let gap = GAP * display.scale;
+    let on_bar = |r: &Edges| (0..2).all(|n| (bar[n]..=bar[n + 2]).contains(&middle(*r, n)));
+    let at = icon
+        .filter(on_bar)
+        .map_or(bar[along + 2], |icon| middle(icon, along));
+    let size: [f64; 2] = from_fn(|n| {
+        let room = free[n + 2] - free[n] - 2. * gap;
+        (size[n] * display.scale).min(room)
+    });
+    let start: [f64; 2] = from_fn(|n| {
+        let (first, last) = (free[n] + gap, free[n + 2] - gap - size[n]);
+        match n == along {
+            true => (at - size[n] / 2.).clamp(first, last),
+            false if leads => first,
+            false => last,
+        }
+    });
+    from_fn(|n| (start[n % 2] + if n < 2 { 0. } else { size[n % 2] }).round())
+}
+
+unsafe fn taskbar() -> Result<Edges, String> {
+    match FindWindowW(w!("Shell_TrayWnd"), null()) {
+        bar if bar.is_null() => Err("The taskbar is not there.".into()),
+        bar => rect(bar).map(edges),
+    }
 }
 
 fn edges(r: RECT) -> Edges {
@@ -289,7 +371,7 @@ unsafe fn taken(window: HWND) -> bool {
         ..Default::default()
     };
     GetGUIThreadInfo(GetWindowThreadProcessId(window, null_mut()), &mut thread);
-    GetWindowLongPtrW(window, GWL_STYLE) as u32 & WS_THICKFRAME == 0
+    GetWindowLongPtrW(window, GWL_STYLE) as u32 & WS_SYSMENU == 0
         || IsIconic(window) != 0
         || IsZoomed(window) != 0 && IsWindowVisible(window) == 0
         || thread.flags & GUI_INMOVESIZE != 0

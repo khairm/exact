@@ -132,7 +132,8 @@ unsafe fn outer(hwnd: HWND, (w, h): (f64, f64)) -> Option<(i32, i32)> {
         bottom: physical(h) as i32,
         ..Default::default()
     };
-    (AdjustWindowRectExForDpi(&mut rect, WS_OVERLAPPEDWINDOW, bar, 0, dpi) != 0)
+    let style = GetWindowLongW(hwnd, GWL_STYLE) as u32;
+    (AdjustWindowRectExForDpi(&mut rect, style, bar, 0, dpi) != 0)
         .then_some((rect.right - rect.left, rect.bottom - rect.top))
 }
 
@@ -388,6 +389,10 @@ pub(super) unsafe fn handle(port: &Port, message: u32, w: usize, l: isize) -> Op
     let (x, y) = (l as i16 as i32, (l >> 16) as i16 as i32);
     #[cfg(feature = "resident")]
     if let Some(answer) = super::resident::handle(port, message, w) {
+        return Some(answer);
+    }
+    #[cfg(feature = "modules")]
+    if let Some(answer) = super::popup::handle(hwnd, message, w) {
         return Some(answer);
     }
     #[cfg(feature = "resident")]

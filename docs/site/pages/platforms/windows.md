@@ -244,6 +244,8 @@ The icon is the button's first `image` or `svg`. A `symbol:` image takes the col
 
 While the app has an icon, closing the window hides it, without `keepRunning`. Opening the app again brings its window forward. Windows may keep a new icon behind the arrow of the notification area, and only the person can move it out.
 
+To open a small window without a frame beside the icon, see [Open a small window beside the app's icon](../../../@main/modules/AUTHORING.md#open-a-small-window-beside-the-apps-icon).
+
 To add **Start at login**, run `exact module install login-item`. Import
 `loginItem`, `LoginItem` and `setLoginItem` from `"@exact/login-item"`. Read
 `resource login = loginItem() as shape LoginItem` and bind the menu row's

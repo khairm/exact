@@ -8,9 +8,9 @@ pub use exact_windows::clipboard::write_rgba;
 pub use exact_windows::launched_at_login;
 pub use exact_windows::modules::{Context, Fields, Json, Package, Sender, Service};
 use exact_windows::modules::{Services, SessionGrants, Target};
-/// The app's own window, and the shape that its page keeps.
+/// The app's own window, its frame and shape, and the icon that opens it.
 #[cfg(windows)]
-pub use exact_windows::{app_window, copy_screenshot, hold_shape, shaped};
+pub use exact_windows::{app_window, copy_screenshot, hold_shape, set_popup, shaped, status_item};
 pub use exact_windows_api::Runner;
 use std::path::PathBuf;
 

@@ -1219,6 +1219,61 @@ without a title bar keeps 40 pixels in reach.
 By default, Exact opens the main window in the middle of a Mac's display, so
 keep the frame in the app if it should return, as this page does.
 
+#### Open a small window beside the app's icon
+
+A notes app opens beside its icon in the notification area and goes away when
+the person works elsewhere. On Windows, `desktop-window` gives its window that
+look and place:
+
+```contract
+use { placeAtStatusItem, setPopup } from "local/desktop-window"
+
+type Page = { hasFocus: bool }
+
+component App:
+  state left = 0
+  resource page = exactPage() as shape Page
+  mutation framed as shape bool
+  mutation placed as shape bool then show
+  action start:
+    send framed = setPopup(popup=true)
+  action open:
+    if performanceNow() - left > 300:
+      send placed = placeAtStatusItem(width=360, height=480)
+  action show:
+    focus()
+  action leave:
+    left = performanceNow()
+    hideWindow()
+  task launch mount:
+    after(1ms, start)
+  task away when !page.hasFocus key=page.hasFocus:
+    change(leave)
+  view:
+    column padding=16 gap=8:
+      button -exact-menu="status" aria-label="Notes" title="Notes" press=open:
+        image "symbol:star"
+      text "Notes"
+```
+
+- `setPopup(popup=true)` takes the frame and the taskbar button of the window
+  and keeps it above other windows. The outer size stays, so the page gets the
+  room of the frame. `popup=false` undoes this. The answer is `false` in full
+  screen, for an overlay, and while the window is minimized or the person
+  drags an edge.
+- `placeAtStatusItem(width, height)` puts the window next to the taskbar, at
+  the app's first
+  [icon](https://exact.expo.dev/docs/platforms/windows#put-an-icon-in-the-notification-area).
+  An icon behind the taskbar's arrow counts as at the arrow. Without an icon
+  the window goes to the corner at the clock. The size is in CSS pixels and shrinks to the display. The call
+  does not show the window: `focus()` does.
+- [`hasFocus`](BUILTINS.md#page-fields) tells when the person works
+  elsewhere. A click on the icon takes the focus first and runs `press` after
+  that, so the page above leaves the window closed for 300 ms.
+
+Both calls refuse on macOS. In an app for both, choose the file that imports
+them [by platform](https://exact.expo.dev/docs/learn/contract#use-another-file-on-one-platform).
+
 On Windows:
 
 - The build needs the tools that

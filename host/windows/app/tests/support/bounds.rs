@@ -117,6 +117,22 @@ fn seeded_a_page_places_its_window_and_holds_its_shape() -> Result<()> {
         answers(&window, "Let go", true)?;
         assert_eq!(dragged(&window, 100).bottom, now.bottom);
 
+        answers(&window, "Dock", true)?;
+        answers(&window, "Popup", true)?;
+        window.shows("Page 500, 400");
+        assert_eq!(ratio(&window, frame(&window)), 1.25);
+        let extra = || WINDOW_EX_STYLE(GetWindowLongW(window.hwnd, GWL_EXSTYLE) as u32);
+        assert!(extra().contains(WS_EX_TOPMOST | WS_EX_TOOLWINDOW));
+        // The stand-in for the taskbar lies in the corner and shows no icon.
+        let taskbar = taskbar::Taskbar::open(desktop);
+        answers(&window, "Beside", true)?;
+        window.shows("Page 400, 320");
+        stands(&window, "Frame 8, 8, 400, 320");
+        drop(taskbar);
+        answers(&window, "Framed", true)?;
+        assert!(!extra().contains(WS_EX_TOPMOST | WS_EX_TOOLWINDOW));
+        stands(&window, "Frame 8, 8, 400, 320");
+
         let _ = ShowWindow(window.hwnd, SW_SHOWMINNOACTIVE);
         answers(&window, "Dock", false)?;
         assert!(IsIconic(window.hwnd).as_bool());

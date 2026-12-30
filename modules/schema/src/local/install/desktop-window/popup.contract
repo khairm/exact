@@ -1,0 +1,28 @@
+use { placeAtStatusItem, setPopup } from "local/desktop-window"
+
+type Page = { hasFocus: bool }
+
+component App:
+  state left = 0
+  resource page = exactPage() as shape Page
+  mutation framed as shape bool
+  mutation placed as shape bool then show
+  action start:
+    send framed = setPopup(popup=true)
+  action open:
+    if performanceNow() - left > 300:
+      send placed = placeAtStatusItem(width=360, height=480)
+  action show:
+    focus()
+  action leave:
+    left = performanceNow()
+    hideWindow()
+  task launch mount:
+    after(1ms, start)
+  task away when !page.hasFocus key=page.hasFocus:
+    change(leave)
+  view:
+    column padding=16 gap=8:
+      button -exact-menu="status" aria-label="Notes" title="Notes" press=open:
+        image "symbol:star"
+      text "Notes"

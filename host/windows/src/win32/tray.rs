@@ -19,6 +19,7 @@ use windows_sys::Win32::{
     Globalization::GetUserDefaultUILanguage, System::Registry::*, UI::Shell::*,
 };
 
+const CLASS: PCWSTR = w!("ExactTray");
 /// The engine has new icons.
 const CHANGED: u32 = WM_APP + 48;
 /// The person used an icon.
@@ -143,7 +144,7 @@ impl Tray {
     pub(super) unsafe fn open(slot: &Slot, exit: bool) -> Result<Self, String> {
         let class = WNDCLASSW {
             hInstance: GetModuleHandleW(null()),
-            lpszClassName: w!("ExactTray"),
+            lpszClassName: CLASS,
             lpfnWndProc: Some(procedure),
             ..Default::default()
         };
@@ -280,6 +281,18 @@ impl Tray {
         }
         Some(())
     }
+}
+
+/// The pixels of the app's first icon, or of the taskbar's arrow in front of it. `None` if the
+/// taskbar does not know the icon.
+pub fn status_item() -> Option<RECT> {
+    let icon = NOTIFYICONIDENTIFIER {
+        cbSize: size_of::<NOTIFYICONIDENTIFIER>() as u32,
+        hWnd: window_in(CLASS, std::process::id())?,
+        ..Default::default()
+    };
+    let mut place = RECT::default();
+    (unsafe { Shell_NotifyIconGetRect(&icon, &mut place) } == 0).then_some(place)
 }
 
 impl Drop for Tray {

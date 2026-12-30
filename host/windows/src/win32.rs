@@ -65,10 +65,14 @@ pub(crate) mod options;
 pub use clock::place;
 #[cfg(feature = "tray")]
 pub(crate) mod bar;
+#[cfg(feature = "modules")]
+mod popup;
 #[cfg(feature = "resident")]
 pub mod resident;
 #[cfg(feature = "modules")]
 mod shape;
+#[cfg(feature = "modules")]
+pub use popup::set_popup;
 #[cfg(feature = "modules")]
 pub use shape::{app_window, hold_shape, shaped};
 #[cfg(feature = "shell")]
@@ -79,6 +83,8 @@ mod theme;
 pub(crate) mod tray;
 #[cfg(feature = "system-theme")]
 pub use theme::app_dark_mode;
+#[cfg(feature = "tray")]
+pub use tray::status_item;
 
 use engine::engine;
 
@@ -119,9 +125,14 @@ pub(crate) fn high_contrast() -> bool {
 /// The window of `process` that shows its page. Its dialogs have other classes.
 #[cfg(any(feature = "modules", feature = "resident"))]
 fn window_of(process: u32) -> Option<HWND> {
+    window_in(w!("ExactWindow"), process)
+}
+
+#[cfg(any(feature = "modules", feature = "resident"))]
+fn window_in(class: PCWSTR, process: u32) -> Option<HWND> {
     let mut hwnd = null_mut();
     loop {
-        hwnd = unsafe { FindWindowExW(null_mut(), hwnd, w!("ExactWindow"), null()) };
+        hwnd = unsafe { FindWindowExW(null_mut(), hwnd, class, null()) };
         if hwnd.is_null() {
             return None;
         }

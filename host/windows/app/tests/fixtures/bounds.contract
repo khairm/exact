@@ -1,7 +1,10 @@
-use { WindowBounds, getWindowBounds, setAspectRatio, setBounds } from "local/desktop-window"
+use { WindowBounds, getWindowBounds, placeAtStatusItem, setAspectRatio, setBounds, setPopup } from "local/desktop-window"
+
+type Viewport = { width: number, height: number }
 
 component App:
   state said = "Nothing asked"
+  resource viewport = exactViewport() as shape Viewport
   mutation bounds as shape WindowBounds then read
   mutation moved as shape bool then answered
   action ask:
@@ -28,9 +31,16 @@ component App:
     send moved = setAspectRatio(ratio=50)
   action letGo:
     send moved = setAspectRatio(ratio=0)
+  action popup:
+    send moved = setPopup(popup=true)
+  action framed:
+    send moved = setPopup(popup=false)
+  action beside:
+    send moved = placeAtStatusItem(width=400, height=320)
   view:
     column padding=8 gap=8 align-items="start":
       text said
+      text `Page ${round(viewport.width)}, ${round(viewport.height)}`
       row gap=8:
         button "Clear" press=clear
         button "Ask" press=ask
@@ -39,3 +49,7 @@ component App:
         button "Hold" press=hold
         button "Flat" press=flat
         button "Let go" press=letGo
+      row gap=8:
+        button "Popup" press=popup
+        button "Framed" press=framed
+        button "Beside" press=beside

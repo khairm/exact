@@ -60,6 +60,18 @@ final class DesktopWindowModule: ExactModule {
     return near ? true : await place(window, at: shaped, animated: false)
   }
 
+  func setPopup(
+    context call: CallContext, args: LocalDesktopWindow_SetPopupArgs
+  ) async throws -> Bool {
+    throw ModuleCallError.declaredRefusal(reason: "setPopup works on Windows only.")
+  }
+
+  func placeAtStatusItem(
+    context call: CallContext, args: LocalDesktopWindow_PlaceAtStatusItemArgs
+  ) async throws -> Bool {
+    throw ModuleCallError.declaredRefusal(reason: "placeAtStatusItem works on Windows only.")
+  }
+
   /// In full screen, and while the person drags an edge, a call leaves the window alone.
   private func taken(_ window: NSWindow) -> Bool {
     window.styleMask.contains(.fullScreen) || window.inLiveResize

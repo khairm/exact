@@ -341,7 +341,8 @@ origin collection, `visibilityState` stays `"visible"` and `hasFocus` stays
 On Windows, `visibilityState` is `"hidden"` and `hasFocus` is `false` while the
 window is minimized, or while the app [keeps running without
 it](../docs/site/pages/platforms/windows.md#keep-running-without-a-window). A
-window that other windows cover stays `"visible"`.
+window that other windows cover stays `"visible"`. `hasFocus` stays `true`
+while the list of a `select` is open.
 
 To pause work while nobody can see the window, read `visibilityState` in a
 task's `when`:

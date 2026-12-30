@@ -15,3 +15,5 @@ module:
   async getWindowBounds() -> WindowBounds
   async setBounds(x: number, y: number, width: number, height: number, animate: boolean) -> boolean
   async setAspectRatio(ratio: number) -> boolean
+  async setPopup(popup: boolean) -> boolean
+  async placeAtStatusItem(width: number, height: number) -> boolean

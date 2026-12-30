@@ -48,8 +48,8 @@ fn surfaces(map: &contract::SourceMap, plan: &Plan) -> Result<Option<Surfaces>, 
 const PACKAGE: &str = "app.exact";
 const UNSIGNED: &str = "Windows can warn about it because it is unsigned.";
 
-fn platform() -> Result<(), String> {
-    let host = Target::parse(TARGET).map_err(|e| e.reason)?;
+pub(super) fn platform(target: &str) -> Result<(), String> {
+    let host = Target::parse(target).map_err(|e| e.reason)?;
     plan_host_target(host, ReleasePlatform::Windows, HostEnvironment::default())
         .map_err(|e| e.reason)?;
     Ok(())
@@ -104,7 +104,7 @@ fn verify_runner(
 /// in addition.
 pub(super) fn setup() -> Result<Option<String>, String> {
     general(|runner| probe(runner, false))?;
-    Ok(providers::cargo(api::Runner::Standard).err())
+    Ok(providers::cargo(api::Runner::Standard, TARGET).err())
 }
 
 fn general(probe: impl Fn(api::Runner) -> Result<PathBuf, String>) -> Result<(), String> {
@@ -181,6 +181,8 @@ pub(super) fn check(
 
 pub(super) struct Package {
     testing: bool,
+    /// The computer that opens the program.
+    target: String,
     pub(super) app: api::App,
     pub(super) runner: api::Runner,
     /// It has a folder, which one process holds at a time.
@@ -190,7 +192,6 @@ pub(super) struct Package {
     modules: Option<(Stage, Plan)>,
     surfaces: Option<Surfaces>,
     /// Empty for `exact dev`, which leaves the program as it is.
-    #[cfg_attr(not(windows), expect(dead_code))]
     resources: resources::Resources,
 }
 
@@ -198,7 +199,7 @@ impl Package {
     /// What builds the program: Cargo for native modules, or else the program itself.
     fn tool(&self, release: bool) -> Result<PathBuf, String> {
         match self.modules {
-            Some(_) => providers::cargo(self.runner),
+            Some(_) => providers::cargo(self.runner, &self.target),
             None => probe(self.runner, release),
         }
     }
@@ -226,6 +227,7 @@ impl Package {
                 portable.then_some(&self.bytes),
             ),
             release,
+            &self.target,
             &tool,
             &output,
         )?;
@@ -233,15 +235,22 @@ impl Package {
     }
 
     fn program(&self) -> String {
-        format!("{}{}", self.app.file_name(), std::env::consts::EXE_SUFFIX)
+        format!("{}.exe", self.app.file_name())
+    }
+
+    /// Whether this computer cannot open the program.
+    fn cross(&self) -> bool {
+        self.target != TARGET
     }
 }
 
 pub(super) fn compile(root: &Path, dev: bool) -> Result<Package, String> {
-    compile_for(root, dev, false)
+    compile_for(root, dev, false, TARGET)
 }
 
-fn compile_for(root: &Path, dev: bool, testing: bool) -> Result<Package, String> {
+/// For another computer every app gets a program of its own, because an installed one cannot say
+/// here which version it is from.
+fn compile_for(root: &Path, dev: bool, testing: bool, target: &str) -> Result<Package, String> {
     let compiled = contract::CompileSession::new()
         .compile_path_ported_for_target(&root.join("app.contract"), "windows")
         .map_err(|errors| contract::format_compile_errors(&errors))?;
@@ -272,7 +281,7 @@ fn compile_for(root: &Path, dev: bool, testing: bool) -> Result<Package, String>
         surfaces(map, &full)?;
         api::Art::collect(root, &full).map_err(listed)?;
     }
-    let modules = providers::stage(root, &plan, &mut app, testing)?;
+    let modules = providers::stage(root, &plan, &mut app, testing || target != TARGET)?;
     let runner = api::admit(&plan, &app).map_err(listed)?;
     if app.script && exact_core_plan::has_app_sources(&plan) {
         app.module = functions(&map, &plan, !dev)?;
@@ -284,6 +293,7 @@ fn compile_for(root: &Path, dev: bool, testing: bool) -> Result<Package, String>
     let keeps = api::keeps(&app, &plan);
     Ok(Package {
         testing,
+        target: target.into(),
         app,
         runner,
         keeps,
@@ -301,7 +311,9 @@ pub(super) const COLLECTION: &str = "Windows cannot open an app with a data coll
 fn pack(package: &Package, host: &Path, dir: &Path) -> Result<PathBuf, String> {
     let path = dir.join(PACKAGE);
     fs::write(&path, &package.bytes).map_err(|e| format!("{}: {e}", dir.display()))?;
-    verify(host, Some(&path))?;
+    if !package.cross() {
+        verify(host, Some(&path))?;
+    }
     Ok(path)
 }
 
@@ -532,18 +544,23 @@ fn archive(folder: &Path) -> PathBuf {
     path.into()
 }
 
-/// Windows includes this archiver. It picks the format from the file name.
+/// Windows includes this archiver. Elsewhere it is `bsdtar`. It picks the format from the file name.
 fn zip(folder: &Path) -> Result<PathBuf, String> {
     let path = archive(folder);
-    let system = std::env::var_os("SystemRoot").ok_or("SystemRoot is not set")?;
-    let output = Command::new(Path::new(&system).join("System32").join("tar.exe"))
+    let program = if cfg!(windows) {
+        let system = std::env::var_os("SystemRoot").ok_or("SystemRoot is not set")?;
+        Path::new(&system).join("System32").join("tar.exe")
+    } else {
+        "bsdtar".into()
+    };
+    let output = Command::new(&program)
         .arg("-acf")
         .arg(&path)
         .arg("-C")
         .arg(folder.parent().unwrap())
         .arg(folder.file_name().unwrap())
         .output()
-        .map_err(|e| format!("tar.exe: {e}"))?;
+        .map_err(|e| format!("{}: {e}", program.display()))?;
     if output.status.success() {
         return Ok(path);
     }
@@ -602,7 +619,12 @@ fn build_inner(request: &Request) -> Result<Outcome, String> {
             Err(e) => return Err(format!("{}: {e}", output.display())),
         }
     }
-    let package = compile(&request.cwd, false)?;
+    let target = request.string("target").unwrap_or(TARGET);
+    let package = compile_for(&request.cwd, false, false, target)?;
+    let cross = package.cross();
+    if cross && package.surfaces.is_some() {
+        return Err("Build an app with a canvas on Windows. Its library is compiled for the computer that builds it.".into());
+    }
     let (mode, runner) = match package.modules {
         Some(_) => ("local-cargo", providers::PROGRAM.into()),
         None => ("local-stamp", package.runner.program()),
@@ -630,7 +652,7 @@ fn build_inner(request: &Request) -> Result<Outcome, String> {
         result["product_path"] = json!(bundle.join(format!("{name}.exe")));
         &output
     };
-    let tool = platform().and_then(|()| package.tool(release));
+    let tool = platform(target).and_then(|()| package.tool(release));
     if request.flag("plan") {
         let blocker = tool.err();
         result["state"] = json!(blocker.as_ref().map_or("prepared", |_| "blocked"));
@@ -653,30 +675,46 @@ fn build_inner(request: &Request) -> Result<Outcome, String> {
     } else {
         stamp(&package, &host, &built)?
     };
-    #[cfg(windows)]
+    let mut note = "";
+    if cross {
+        note = "\nOpen it on Windows to check it.";
+    }
     if release {
         let (version, icon) = package.resources;
+        #[cfg(windows)]
         resources::write(&program, version.as_deref(), icon)?;
+        #[cfg(not(windows))]
+        if version.is_some() || icon.is_some() {
+            note = "\nOpen it on Windows to check it. Only a build on Windows gives the file its icon and version.";
+        }
     }
     if portable {
-        verify(&program, None)?;
+        if !cross {
+            verify(&program, None)?;
+        }
         publish_exe(program, &output, scan_wait())?;
         return Ok(Outcome::new(
             result,
-            format!("Share {}. {UNSIGNED}", output.display()),
+            format!("Share {}. {UNSIGNED}{note}", output.display()),
         ));
     }
-    let made = release.then(|| checked_zip(&program)).transpose()?;
+    let archived = || match cross {
+        true => zip(&built),
+        false => checked_zip(&program),
+    };
+    let made = release.then(archived).transpose()?;
     let program = program.file_name().unwrap().to_owned();
     let archive = archive(&bundle);
     let moved = made.as_deref().map(|made| (made, archive.as_path()));
     publish(&built, &bundle, &program.to_string_lossy(), moved)?;
     let program = bundle.join(program);
-    let mut text = format!("Run {}", program.display());
+    let verb = if cross { "Built" } else { "Run" };
+    let mut text = format!("{verb} {}", program.display());
     if release {
         text.push_str(&format!("\nShare {}. {UNSIGNED}", archive.display()));
         result["archive"] = json!(archive);
     }
+    text.push_str(note);
     result["bundle"] = json!(bundle);
     Ok(Outcome::new(result, text))
 }
@@ -747,7 +785,7 @@ fn develop(request: &Request) -> Result<(u64, Option<PathBuf>), String> {
     {
         return Err("Windows dev takes no simulator, picker or port".into());
     }
-    platform()?;
+    platform(TARGET)?;
     let root = &request.cwd;
     let compile = || {
         let package = compile(root, true)?;
@@ -1001,6 +1039,25 @@ export function ask(token: string): string {
         assert_eq!(meter.surfaces.unwrap().rows["meter"], "meter_view::Meter");
         let hello = compile(&apps.join("hello"), false).unwrap();
         assert!(hello.modules.is_none() && hello.surfaces.is_none());
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn seeded_another_system_compiles_a_windows_program() {
+        let apps = contract::root::checkout().join("apps");
+        let target = Target::WindowsX64.tag();
+        let hello = compile_for(&apps.join("hello"), false, false, target).unwrap();
+        assert_eq!(hello.program(), "Hello.exe");
+        assert!(hello.modules.is_some());
+        let dir = tempfile::tempdir().unwrap();
+        // The program is not started.
+        let path = pack(&hello, Path::new("Hello.exe"), dir.path()).unwrap();
+        assert_eq!(fs::read(path).unwrap(), hello.bytes);
+
+        let args = ["build", "windows", "--plan", "--target", target].map(str::to_owned);
+        let (_, request) =
+            crate::parse::parse(&crate::grammar(), &args, &apps.join("surface-meter")).unwrap();
+        assert!(build_inner(&request).err().unwrap().contains("canvas"));
     }
 
     #[test]

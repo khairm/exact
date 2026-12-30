@@ -125,7 +125,8 @@ verbs = 57 # Serve editor sessions over LSP (LLP 1209.009 D3).
 # +236 covers the action that `press` runs by its spoken name (LLP 1114.008).
 # +186 covers the commands that read and act in the app `dev ios` opened (LLP 1172.025 A2a).
 # +63 lists the remaining installable providers and host coverage on `module`.
-help_bytes = 52135
+# +82 names the Windows target that `build` takes on other systems (LLP 1271.001 D2).
+help_bytes = 52217
 
 [[flag]]
 name = "json"
@@ -2586,6 +2587,7 @@ args = [
   { name = "expect", type = "string", required = false, help = "Approved input.json SHA-256." },
   { name = "profile", type = "string", required = false, help = "app-store, play, enterprise, app-drop or direct." },
   { name = "sdk", type = "string", required = false, help = "iOS device or simulator (dataActor default)." },
+  { name = "target", type = "string", required = false, omit_if_absent = true, help = "Windows target triple, off Windows." },
   { name = "out", type = "string", required = false, help = "Output directory." },
   { name = "host-pack", type = "string", required = false, help = "Trusted native host pack." },
   { name = "bundle-id", type = "string", required = false, help = "CFBundleIdentifier." },

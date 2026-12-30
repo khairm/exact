@@ -81,6 +81,18 @@ exact build windows --release --out Meter.exe
 
 This builds one unsigned executable instead of a folder and zip. It reads the app from memory. Windows loads native libraries from files, so the program caches its embedded DLLs under `%LOCALAPPDATA%\Exact\libraries` by SHA-256 and checks each copy before use. It restores damaged copies from the executable and refuses links and junctions in the cache. It needs no files beside it. You can delete the cache when the apps are closed.
 
+## Build on Linux
+
+With `--target`, Linux builds the folder, the zip or the single executable for Windows.
+
+```sh
+exact build windows --release --target x86_64-pc-windows-msvc
+```
+
+Every app then compiles a program of its own, so keep the clone that you installed `exact` from. Add the target with `rustup target add`. Install LLVM's `clang-cl` and `lld-link`, the libraries of the Windows SDK and, for the zip, `bsdtar`. [`cargo xwin`](https://github.com/rust-cross/cargo-xwin) downloads the libraries, and `cargo xwin env` prints the settings for them. Write these into the `[env]` and `[target]` tables of Cargo's [configuration file](https://doc.rust-lang.org/cargo/reference/config.html), because the build of a native module passes on no others.
+
+Nothing starts the program on Linux, so open it on Windows before you share it. Its file has no icon or version, and an app with a GPU canvas still needs a build on Windows.
+
 ## Build Hello from source
 
 `apps/hello` in the checkout that built your CLI is an exception. There, on Windows with MSVC and the Windows SDK, `exact build windows` compiles one executable that holds the app. Start in the root of the checkout.

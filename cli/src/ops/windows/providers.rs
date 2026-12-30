@@ -3,6 +3,7 @@
 use crate::ops::providers::{quoted, sdk_identity, uniform, Sdk, Stage, UNIFORM_FLAGS};
 use exact_module_schema::{codegen, local, Target};
 use exact_plan::Plan;
+use exact_toolchain_api::TARGET;
 use exact_windows_api as api;
 use sha2::{Digest, Sha256};
 use std::{
@@ -88,7 +89,7 @@ pub(super) fn stage(
     root: &Path,
     plan: &Plan,
     app: &mut api::App,
-    testing: bool,
+    always: bool,
 ) -> Result<Option<Stage>, String> {
     let uniform = uniform(root)?;
     let queries = queries(root, plan, app)?;
@@ -96,7 +97,7 @@ pub(super) fn stage(
     let modules = !plan.modules.is_empty() || !plan.views.is_empty();
     if uniform {
         drawn(plan)?;
-    } else if !testing && !modules && plan.surfaces.is_empty() && queries.is_none() {
+    } else if !always && !modules && plan.surfaces.is_empty() && queries.is_none() {
         return Ok(None);
     }
     let mut stage = Stage::default();
@@ -277,9 +278,10 @@ fn drawn(plan: &Plan) -> Result<(), String> {
 }
 
 /// Cargo, once everything that compiles a program of this kind is here.
-pub(super) fn cargo(runner: api::Runner) -> Result<PathBuf, String> {
+pub(super) fn cargo(runner: api::Runner, target: &str) -> Result<PathBuf, String> {
     let cargo = crate::ops::release::windows::cargo_path();
-    let clang_env = msvc(std::env::consts::ARCH).clang;
+    let arch = target.split('-').next().unwrap();
+    let clang_env = msvc(arch).clang;
     let set_clang = format!("LLVM's clang-cl for app.ts, with {clang_env}=clang-cl set");
     let mut missing: Vec<&str> = Vec::new();
     if cargo.is_none() {
@@ -396,6 +398,7 @@ pub(super) fn link(
     (stage, plan, surfaces): (&Stage, &Plan, Option<&super::Surfaces>),
     (app, runner, testing, embedded): (&api::App, api::Runner, bool, Option<&[u8]>),
     release: bool,
+    target: &str,
     cargo: &Path,
     output: &Path,
 ) -> Result<super::SurfaceBuild, String> {
@@ -406,7 +409,7 @@ pub(super) fn link(
     let mut libraries = Vec::new();
     for library in &stage.libraries {
         let cache = builds.join("rust");
-        library.build(root, &cache, exact_toolchain_api::TARGET, folder)?;
+        library.build(root, &cache, target, folder)?;
         let file = library.file();
         let hash = digest(&folder.join(&file))?;
         libraries.push((file, hash));
@@ -454,6 +457,7 @@ pub(super) fn link(
         manifest: &manifest,
         builds: &builds.join("v1"),
         key: key(&source)?,
+        cross: (target != TARGET).then_some(target),
     };
     sdk.build(
         &stage,

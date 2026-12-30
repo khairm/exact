@@ -528,7 +528,7 @@ fn windows_test_packages_an_unnamed_app() {
         "component App:\n  view:\n    text \"Ready\"\n",
     )
     .unwrap();
-    let package = super::super::compile_for(app.path(), false, true).unwrap();
+    let package = super::super::compile_for(app.path(), false, true, super::TARGET).unwrap();
     assert!(package.app.providers.is_some());
     assert_eq!(package.app.id, "local.exact.test");
     assert_ne!(
@@ -774,6 +774,7 @@ directory = "vendor"
         manifest: &manifest,
         builds: &dir.path().join("builds"),
         key: [0; 32],
+        cross: None,
     }
     .build(
         &stage,

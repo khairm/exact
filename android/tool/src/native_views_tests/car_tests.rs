@@ -243,6 +243,33 @@ fn a_car_service_answers_only_car_hosts() {
         assert!(tree.contains(from), "{tree}");
         assert!(verify(&tree.replace(from, to)).is_err(), "{from}");
     }
+    let tested = fs::read(root.join("app.json")).unwrap();
+    let mut json: serde_json::Value = serde_json::from_slice(&tested).unwrap();
+    let listener = &mut json["host"]["android"]["wearableListenerService"];
+    listener["prefix"] = true.into();
+    listener["requests"] = true.into();
+    listener["capability"] = "charge_watch".into();
+    fs::write(root.join("app.json"), json.to_string()).unwrap();
+    let asked = dir.join("requests");
+    crate::stage_android_native_views(&plan, &root, &asked).unwrap();
+    let requests = linked_manifest(&asked, "com.example.charge");
+    assert!(verify(&requests).is_err());
+    crate::native_views::wear::verify(&requests, None).unwrap();
+    let manifest = crate::hybrid_verify::app_manifest(&root).unwrap();
+    let verify = |tree: &str| crate::native_views::wear::verify(tree, Some(&manifest));
+    verify(&requests).unwrap();
+    assert!(verify(&tree).is_err());
+    for (from, to) in [
+        ("REQUEST_RECEIVED", "MESSAGE_RECEIVED"),
+        ("CAPABILITY_CHANGED", "CHANNEL_EVENT"),
+        ("pathPrefix(0x0101002b)", "path(0x0101002a)"),
+        ("/charge_watch", "/other"),
+        ("/sync", "/other"),
+    ] {
+        assert!(requests.contains(from), "{requests}");
+        assert!(verify(&requests.replace(from, to)).is_err(), "{from}");
+    }
+    fs::write(root.join("app.json"), tested).unwrap();
     let staged_jar = |folder: &Path| {
         fs::read_dir(folder)
             .unwrap()

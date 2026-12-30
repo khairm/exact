@@ -639,6 +639,14 @@ class Products(ActivityRepack, AppleSigning, ArchiveIcons, AndroidDebugMetadata,
                          ("<application ", '<application android:usesCleartextTraffic="true" ')]:
             with self.assertRaises(ValueError):
                 release.android_manifest(xml.replace(old, bad), meta)
+        private = dict(meta, allowBackup=False)
+        moved = xml.replace("<application ", '<application android:allowBackup="false" ')
+        rules = '<application android:dataExtractionRules="@xml/exact_data_extraction" '
+        kept_out = moved.replace("<application ", rules)
+        release.android_manifest(kept_out, private)
+        for backed, app in [(xml, private), (moved, private), (kept_out, meta)]:
+            with self.assertRaisesRegex(ValueError, "allowBackup"):
+                release.android_manifest(backed, app)
         updates = dict(meta, updates="c" * 40)
         with self.assertRaisesRegex(ValueError, "update client"):
             release.android_manifest(xml, updates)
@@ -664,7 +672,8 @@ class Products(ActivityRepack, AppleSigning, ArchiveIcons, AndroidDebugMetadata,
         cases = [(minimum, 37, []) for minimum in [30, 28, 37, "30", None]]
         cases.extend([(30, 38, []), (30, "37", []), (30, 37, ["@exact/local-network"])])
         for minimum, target, packages in cases:
-            config["host"] = {"android": {"minSdkVersion": minimum, "targetSdkVersion": target}}
+            config["host"] = {"android": {"minSdkVersion": minimum, "targetSdkVersion": target,
+                                          "allowBackup": False}}
             config["packages"] = packages
             path.write_bytes(release.encode(config))
             meta["source"] = release.source_id(self.app)
@@ -676,7 +685,9 @@ class Products(ActivityRepack, AppleSigning, ArchiveIcons, AndroidDebugMetadata,
                         release.approve(self.app, root, approval, "android", "", "")
                 elif minimum == 30:
                     approved = release.approve(self.app, root, approval, "android", "", "")
-                    release.android_manifest(self.android_xml(30).replace("36", "37"), approved)
+                    self.assertIs(approved["allowBackup"], False)
+                    release.android_manifest(self.android_xml(30).replace("36", "37"),
+                                             dict(approved, allowBackup=True))
                     with self.assertRaisesRegex(ValueError, "minimum API 30"):
                         release.android_manifest(self.android_xml(29), approved)
                 else:

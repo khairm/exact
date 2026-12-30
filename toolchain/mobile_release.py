@@ -449,10 +449,14 @@ def android_manifest(xml, meta):
     check(len(sdks) == 1 and sdks[0].get(ANDROID + "minSdkVersion") == str(minimum)
           and sdks[0].get(ANDROID + "targetSdkVersion") == str(target),
           f"Rebuild the Play base module with minimum API {minimum} and target API {target}.")
+    backup = str(meta.get("allowBackup", True)).lower()
+    check(app is not None and app.get(ANDROID + "allowBackup", "true") == backup
+          and bool(app.get(ANDROID + "dataExtractionRules")) == (backup == "false"),
+          f'Rebuild the Play base module with host.android.allowBackup {backup} from app.json.')
     check(manifest.get("package") == meta["id"] and
           manifest.get(ANDROID + "versionCode") == meta["build"] and
           manifest.get(ANDROID + "versionName") == meta["version"] and
-          app is not None and app.get(ANDROID + "label") == meta["name"] and
+          app.get(ANDROID + "label") == meta["name"] and
           all(app.get(ANDROID + k, "false") == "false"
               for k in ("debuggable", "testOnly", "usesCleartextTraffic")) and
           (meta["rehearsal"] or app.get(ANDROID + "icon")),
@@ -1090,6 +1094,7 @@ def approve(app, root, approval, platform, version, build):
             meta["targetSdkVersion"] = target
         if "minSdkVersion" in android:
             meta["minSdkVersion"] = android_minimum(android["minSdkVersion"], draws(meta))
+        meta["allowBackup"] = android.get("allowBackup", True)
     if platform == "ios":
         extra = {name for name in meta["files"] if not name.startswith("App.xcarchive/")}
         if meta["product"] == "ios":

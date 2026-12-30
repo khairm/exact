@@ -361,6 +361,7 @@ impl Receipt {
                     || name == super::network::FILE
                     || name == super::car::FILE
                     || name == crate::activity::LOCALES
+                    || name == crate::activity::BACKUP
                     || name.contains("/exact_app_icon.")
                     || ["res/drawable-", "res/mipmap-"]
                         .iter()

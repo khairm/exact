@@ -540,7 +540,7 @@ pub(crate) fn stage_or_check_with_cleartext(
         || messaging
         || catalog.is_some()
         || wear.is_some()
-        || (out.is_some() && plan.locales.len() > 1);
+        || (out.is_some() && (plan.locales.len() > 1 || !crate::activity::allows_backup(&config)));
     let linked = !(routes.is_empty() && web.is_empty());
     if !has_account && !has_views && !has_local && !linked && !needs_activity && !tabs {
         return Ok((0, min_sdk));
@@ -1276,6 +1276,7 @@ pub(crate) fn stage_or_check_with_cleartext(
         manifest = channels::name_icon(&root, &manifest)?;
     }
     crate::activity::stage_languages(plan, &dir.join(channels::RESOURCES), &mut manifest)?;
+    crate::activity::stage_backup(&config, &dir.join(channels::RESOURCES), &mut manifest)?;
     if chooses_icon || !icons.is_empty() {
         app_icon::stage(dir, &dir.join(channels::RESOURCES), &icons)?;
     }

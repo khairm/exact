@@ -251,16 +251,57 @@ pub(crate) fn stage_languages(
         xml.push_str(&format!(r#"<locale android:name="{tag}"/>"#));
     }
     xml.push_str("</locale-config>");
-    let folder = res.join("xml");
-    io(fs::create_dir_all(&folder), "create Android XML resources")?;
+    let named = r#"android:localeConfig="@xml/exact_locales""#;
+    stage_xml(res, LOCALES, &xml, named, manifest)
+}
+
+/// Write `file` and give the application the attributes that name it.
+fn stage_xml(
+    res: &Path,
+    file: &str,
+    xml: &str,
+    attributes: &str,
+    manifest: &mut String,
+) -> Result<()> {
+    let path = res.join(file.trim_start_matches("res/"));
     io(
-        fs::write(folder.join("exact_locales.xml"), xml),
-        "write Android languages",
+        fs::create_dir_all(res.join("xml")),
+        "create Android XML resources",
     )?;
-    *manifest = manifest.replacen(
-        "<application",
-        r#"<application android:localeConfig="@xml/exact_locales""#,
-        1,
-    );
+    io(fs::write(path, xml), &format!("write {file}"))?;
+    let application = format!("<application {attributes}");
+    *manifest = manifest.replacen("<application", &application, 1);
     Ok(())
+}
+
+pub(crate) const BACKUP: &str = "res/xml/exact_data_extraction.xml";
+
+/// Whether Android may copy the app's data to an account or to another phone.
+pub(crate) fn allows_backup(config: &serde_json::Value) -> bool {
+    config["host"]["android"]["allowBackup"] != false
+}
+
+/// Refuse both. Android 12 and later can ignore `android:allowBackup` when a person moves to
+/// another phone and read these rules instead.
+pub(crate) fn stage_backup(
+    config: &serde_json::Value,
+    res: &Path,
+    manifest: &mut String,
+) -> Result<()> {
+    if allows_backup(config) {
+        return Ok(());
+    }
+    let mut rules = String::new();
+    for storage in ["", "device_"] {
+        for domain in ["root", "file", "database", "sharedpref"] {
+            rules.push_str(&format!(
+                r#"<exclude domain="{storage}{domain}" path="."/>"#
+            ));
+        }
+    }
+    rules.push_str(r#"<exclude domain="external" path="."/>"#);
+    let xml = format!("<data-extraction-rules><cloud-backup>{rules}</cloud-backup><device-transfer>{rules}</device-transfer></data-extraction-rules>");
+    let refused =
+        r#"android:allowBackup="false" android:dataExtractionRules="@xml/exact_data_extraction""#;
+    stage_xml(res, BACKUP, &xml, refused, manifest)
 }

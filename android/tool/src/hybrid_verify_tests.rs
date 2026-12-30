@@ -101,6 +101,8 @@ impl HybridTools for MockTools {
       () (file) res/xml/exact_locales.xml type=XML
     resource 0x7f010001 xml/automotive_app_desc
       () (file) res/xml/automotive_app_desc.xml type=XML
+    resource 0x7f010002 xml/exact_data_extraction
+      () (file) res/xml/exact_data_extraction.xml type=XML
 "
         .into())
     }
@@ -674,6 +676,36 @@ fn seeded_hybrid_verify_refuses_every_packaging_p9_and_release_violation() {
     )
     .is_ok());
     assert!(check_cleartext(&clear_tools.tree, false).is_err());
+
+    // 8a. The APK backs up the app's data exactly when app.json allows it.
+    let app = tempfile::tempdir().unwrap();
+    let mut kept_out = MockTools::plain("com.exact.hello", false);
+    let mut moved = MockTools::plain("com.exact.hello", false);
+    let row = |name| format!("        A: http://schemas.android.com/apk/res/android:{name}\n");
+    moved.tree += &row("allowBackup(0x01010280)=false");
+    kept_out.tree = moved.tree.clone() + &row("dataExtractionRules(0x0101063e)=@0x7f010002");
+    let mut other = MockTools::plain("com.exact.hello", false);
+    other.tree = kept_out.tree.replace("@0x7f010002", "@0x7f010000");
+    let backed_up = MockTools::plain("com.exact.hello", false);
+    for (setting, right, wrong) in [
+        ("false", &kept_out, &backed_up),
+        ("false", &kept_out, &moved),
+        ("false", &kept_out, &other),
+        ("true", &backed_up, &kept_out),
+    ] {
+        let config = format!(
+            r#"{{"app":{{"id":"com.exact.hello","name":"Hello"}},"host":{{"android":{{"allowBackup":{setting}}}}}}}"#
+        );
+        std::fs::write(app.path().join("app.json"), config).unwrap();
+        let mut expected = plain_exp.clone();
+        expected.manifest = Some(contract::Manifest::read(app.path()).unwrap());
+        let verify = |tools| {
+            verify_hybrid_with(&valid_plain, &Default::default(), &expected, tools).map(drop)
+        };
+        verify(right).unwrap();
+        let error = verify(wrong).unwrap_err();
+        assert!(error.contains("host.android.allowBackup"), "{error}");
+    }
 
     // 8b. The local-dev origin rewrite is refused in a release APK and admitted only with
     // allow_cleartext.

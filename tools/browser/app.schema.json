@@ -2530,6 +2530,11 @@
               "maximum": 36,
               "description": "Write the minimum Android API as an integer without a decimal point. The default is 29. Choose a level supported by the installed NDK. An app with an embedded world or app surfaces requires at least 30 and defaults to 33."
             },
+            "allowBackup": {
+              "type": "boolean",
+              "default": true,
+              "description": "Whether Android may copy the app's data. False keeps it out of Auto Backup and of a move to a new phone."
+            },
             "notificationChannels": {
               "type": "array",
               "items": {

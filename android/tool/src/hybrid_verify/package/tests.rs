@@ -1085,10 +1085,14 @@ fn relink_accepts_an_arabic_table_without_providers() {
 
 #[test]
 #[ignore = "requires the Android SDK and aapt2"]
-fn relink_writes_the_arabic_layout_flag() {
+fn relink_writes_the_arabic_layout_flag_and_refuses_backups() {
     let temp = tempfile::tempdir().unwrap();
     let app = temp.path();
     let plan = arabic_app(app);
+    let config = app.join("app.json");
+    let json = fs::read_to_string(&config).unwrap();
+    let host = r#"{"host":{"android":{"allowBackup":false}},"#;
+    fs::write(config, json.replacen('{', host, 1)).unwrap();
     let opts = HybridVerifyOptions {
         app_dir: Some(app.into()),
         ..HybridVerifyOptions::for_host_pack(Some(&plan))
@@ -1117,4 +1121,5 @@ fn relink_writes_the_arabic_layout_flag() {
         scratch: tempfile::tempdir().unwrap(),
     };
     manifest::check_languages(&plan, &tree, true, &tools).unwrap();
+    check_backup(&tree, Some(false), || tools.resource_table()).unwrap();
 }

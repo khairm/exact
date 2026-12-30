@@ -343,7 +343,8 @@ fn link(
         xml = xml.replacen("<application", named, 1);
     }
     crate::activity::stage_languages(plan, &dir.join("icon"), &mut xml)?;
-    let resources = icon || manifest.television() || plan.locales.len() > 1;
+    crate::activity::stage_backup(&manifest.json, &dir.join("icon"), &mut xml)?;
+    let resources = dir.join("icon").exists();
     if resources {
         let mut compile = sdk.command(&sdk.aapt2);
         compile.current_dir(dir).args(["compile", "--dir", "icon"]);
@@ -390,6 +391,7 @@ fn check_plan(bytes: &[u8], plan: &Plan, installed: bool) -> Result<()> {
             "AndroidManifest.xml"
             | "resources.arsc"
             | crate::activity::LOCALES
+            | crate::activity::BACKUP
             | HYBRID_ADMISSION
             | HYBRID_LAUNCH_EXLS => {}
             name if is_bundled_asset(name, &BUNDLED_IMAGE_EXTS) => {}

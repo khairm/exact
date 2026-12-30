@@ -64,6 +64,26 @@ fn settings_offer_the_catalogs_even_when_both_read_left_to_right() {
 }
 
 #[test]
+#[ignore = "requires the Android SDK and aapt2"]
+fn an_app_keeps_its_data_from_an_account_and_from_a_new_phone() {
+    let (dir, plan) = localized(&["en"]);
+    let (app, out) = (dir.path().join("app"), dir.path().join("staged"));
+    let config = app.join("app.json");
+    let json = fs::read_to_string(&config).unwrap();
+    for allowed in [true, false] {
+        let host = format!(r#"{{"host":{{"android":{{"allowBackup":{allowed}}}}},"#);
+        fs::write(&config, json.replacen('{', &host, 1)).unwrap();
+        stage_android_native_views(&plan, &app, &out).unwrap();
+        assert_eq!(out.exists(), !allowed);
+    }
+    let xml = fs::read_to_string(out.join("AndroidManifest.xml")).unwrap();
+    let refused =
+        r#"android:allowBackup="false" android:dataExtractionRules="@xml/exact_data_extraction""#;
+    assert!(xml.contains(refused), "{xml}");
+    assert!(out.join("sounds.zip").exists());
+}
+
+#[test]
 fn an_apk_supports_right_to_left_layouts_exactly_with_the_language() {
     let check = |languages: &[&str], flag: &str, tags: &[&str], edit: fn(&mut MockTools)| {
         let opts = HybridVerifyOptions {

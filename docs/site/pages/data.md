@@ -333,7 +333,7 @@ Exact keeps a collection in its own store, a folder of files in the app's data f
 - iOS keeps local records in `Library/Application Support/Origin` in the app's data container.
 - macOS: the `<bundle id>/Origin` folder in the app's Application Support folder.
 - Linux: `$XDG_DATA_HOME/exact/apps/<app id>/Origin`, or `$HOME/.local/share/exact/apps/<app id>/Origin` when `XDG_DATA_HOME` is not set.
-- Android: the `exact/<app id>` folder in the app's internal storage (`Context.getFilesDir`). Android's Auto Backup includes it, for an app with up to 25 MB of data. Uninstalling the app or clearing its storage deletes the records.
+- Android: the `exact/<app id>` folder in the app's internal storage (`Context.getFilesDir`). Android's Auto Backup includes it, for an app with up to 25 MB of data. [Set `host.android.allowBackup` to `false`](../../../@main/contract/reference/APP-JSON.md) to keep it out, also when a person moves to a new phone. Uninstalling the app or clearing its storage deletes the records.
 - With an account partition, each account's records are in a folder of their own.
 
 The store files the records under the app id and the collection's name. With a new `app.id` or a new collection name, the app no longer reads the earlier records.

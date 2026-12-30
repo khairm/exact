@@ -37,8 +37,8 @@ use crate::{Result, TARGET_SDK};
 use exact_module_schema::{local, GrantSpec, Target};
 use manifest::playback_tree;
 pub(crate) use manifest::{
-    check_cleartext, check_vulkan, component_tree, rtl_locale, rtl_tree, television_tree, xml_file,
-    PLAYBACK_PERMISSIONS, TV_BANNER, WINDOW_EXTENSIONS,
+    check_backup, check_cleartext, check_vulkan, component_tree, rtl_locale, rtl_tree,
+    television_tree, xml_file, PLAYBACK_PERMISSIONS, TV_BANNER, WINDOW_EXTENSIONS,
 };
 pub(crate) use options::{app_config, app_manifest, resolve_expectations, HybridExpectation};
 pub use options::{minimum_sdk, parse_verify_hybrid_args, HybridVerifyOptions};
@@ -1291,6 +1291,9 @@ fn verify_folder(
     }
     native_extraction(&tree)?;
     check_cleartext(&tree, expected.allow_cleartext)?;
+    let backup = expected.manifest.as_ref();
+    let backup = backup.map(|m| crate::activity::allows_backup(&m.json));
+    check_backup(&tree, backup, || tools.resource_table())?;
     if draws {
         // An app whose library draws only shaders runs without Vulkan too.
         check_vulkan(&tree, expected.world.is_some() || expected.surfaces)?;

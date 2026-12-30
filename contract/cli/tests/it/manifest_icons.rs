@@ -129,6 +129,24 @@ fn an_android_check_reads_the_tv_banner() {
 }
 
 #[test]
+fn an_app_can_keep_its_data_out_of_android_backups() {
+    let dir = std::env::temp_dir().join(format!("contract-backup-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let read = |allowed: &str| {
+        let text = format!(
+            r#"{{"app":{{"id":"test.backup","name":"Backup"}},"host":{{"android":{{"allowBackup":{allowed}}}}}}}"#
+        );
+        fs::write(dir.join("app.json"), text).unwrap();
+        Manifest::read(&dir).map(drop)
+    };
+    read("true").unwrap();
+    read("false").unwrap();
+    let error = read(r#""false""#).unwrap_err();
+    assert!(error.contains("allowBackup"), "{error}");
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn a_car_service_names_a_class_a_category_and_a_level() {
     let dir = Folder::new();
     let check = |name: &str, category: &str, level: &str| {

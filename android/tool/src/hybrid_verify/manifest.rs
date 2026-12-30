@@ -18,6 +18,27 @@ pub(crate) fn check_cleartext(tree: &str, allow_cleartext: bool) -> Result<()> {
     Ok(())
 }
 
+/// Require what `host.android.allowBackup` says. Without the app's folder accept both.
+pub(crate) fn check_backup(
+    tree: &str,
+    allowed: Option<bool>,
+    table: impl FnOnce() -> Result<String>,
+) -> Result<()> {
+    let read = |name| verify::attribute(tree, "      E: application ", name).unwrap_or_default();
+    let values = [
+        read("allowBackup(0x01010280)"),
+        read("dataExtractionRules(0x0101063e)"),
+    ];
+    let packaged = match values.each_ref().map(Vec::as_slice) {
+        [[], []] => Some(true),
+        [["false"], [id]] => xml_file(&table()?, id, crate::activity::BACKUP).then_some(false),
+        _ => None,
+    };
+    reject_if!(packaged.is_none() || allowed.is_some() && packaged != allowed =>
+        "The APK's backup settings {values:?} disagree with host.android.allowBackup. Rebuild the APK.");
+    Ok(())
+}
+
 pub(crate) const WINDOW_EXTENSIONS: &str = "androidx.window.extensions";
 
 pub(crate) const PLAYBACK_PERMISSIONS: [&str; 2] = [

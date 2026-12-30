@@ -10,7 +10,12 @@ mod tui;
 use std::process::{exit, ExitCode};
 
 fn main() {
-    contract::root::built_in(env!("CARGO_MANIFEST_DIR"), 1);
+    if let Err(why) = contract::root::built_in_or_named(env!("CARGO_MANIFEST_DIR"), 1) {
+        exit(refused(exact_toolchain::Refusal::new(
+            "toolchain.invalid-checkout",
+            why,
+        )));
+    }
     if let Err(error) = parts() {
         exit(refused(error));
     }
@@ -117,6 +122,10 @@ fn refused(error: exact_toolchain::Refusal) -> i32 {
                 Applicability::None,
                 ["exact", "setup", "--check", "--json"],
             ))
+    } else if error.code == "toolchain.invalid-checkout" {
+        Diagnostic::new(ids::BUILD_HOST_UNAVAILABLE, error.reason)
+            .actual(error.code)
+            .lost("Nothing ran.")
     } else {
         exact_cli::internal(&error.to_string(), None)
     };

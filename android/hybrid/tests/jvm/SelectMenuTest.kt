@@ -3,10 +3,13 @@ package exact.android
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
+/** The start edge, and all four insets. */
+private const val START = (1 shl 10) or (15 shl 3)
+
 internal fun testSelectMenus(emptyScene: () -> ByteArray) {
     val sizes = listOf(Choice(1L shl 32 or 8, "Small", "s", true), Choice(9, "Large", "l", false), Choice(10, "None", "", true))
     var revision = 0L
-    fun delta(options: List<Choice>, selected: Int, whole: Boolean = false): ByteArray {
+    fun delta(options: List<Choice>, selected: Int, whole: Boolean = false, bare: Boolean = false): ByteArray {
         val buf = ByteBuffer.allocate(512).order(ByteOrder.LITTLE_ENDIAN)
         fun string(text: String) {
             val bytes = text.toByteArray()
@@ -27,6 +30,7 @@ internal fun testSelectMenus(emptyScene: () -> ByteArray) {
         string("size")
         string("")
         string("")
+        if (bare) buf.put(0x2f.toByte()).putInt(START).putFloat(0f).putFloat(30f).putFloat(0f).putFloat(10f)
         buf.put(8.toByte()).putInt(selected).putInt(options.size)
         for (option in options) {
             buf.putLong(option.row)
@@ -45,6 +49,10 @@ internal fun testSelectMenus(emptyScene: () -> ByteArray) {
     requireHybridEquals("Size, Small", node.label, "accessible name and value")
     requireHybridEquals(Choices(sizes, 0), scene.selects[7], "ordered options")
     requireHybridEquals(false, scene.recordsPress(7), "a press opens the menu")
+    requireHybridEquals(null, node.fieldHints, "the platform places the title")
+    scene.applyDelta(delta(sizes, 0, bare = true))
+    requireHybridEquals(FieldHints(START, 0, right = 30f, left = 10f), node.fieldHints, "a bare select places its title")
+    requireHybridEquals(Choices(sizes, 0), scene.selects[7], "a bare select has its options")
     var dismissed = 0
     fun tap() = scene.beginMenu(7, scene.nodes.getValue(7).generation, 0)?.apply { dismiss = { dismissed++ } }
     for (flag in listOf(FLAG_DISABLED, FLAG_COVERED)) {

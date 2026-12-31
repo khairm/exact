@@ -129,6 +129,8 @@ pub struct Node {
     pub time: Option<(bool, [i64; 2], i32)>,
     /// A select's chosen index, then the row, title, value and state of each option.
     pub choices: Option<(i32, Vec<(i64, String, String, bool)>)>,
+    /// The packed alignment and the insets of a bare select.
+    pub select_place: Option<(u32, [f32; 4])>,
     /// A slider's value, minimum, maximum and step.
     pub range: Option<[f32; 4]>,
     /// The words of a slider's styled parts: the colours of its track, fill and thumb, the height
@@ -613,6 +615,12 @@ impl Mirror {
                 node.max_length = has_limit.then(|| r.u32());
                 if has_limit {
                     has_hints -= 8;
+                }
+                node.select_place = None;
+                if has_hints == 0x2f {
+                    let traits = r.u32();
+                    node.select_place = Some((traits, std::array::from_fn(|_| r.f32())));
+                    has_hints = r.u8();
                 }
                 node.picker = None;
                 node.file = None;

@@ -859,7 +859,7 @@ class SceneState : SlotOwner() {
                         null
                     }
                     4 -> FieldHints(0, 0, buf.float, buf.float, buf.float, buf.float)
-                    8 -> if (SELECT_MENUS) readSelect(node, buf) else error("unexpected select")
+                    8, 0x2f -> if (SELECT_MENUS) readSelect(node, buf, tag == 0x2f) else error("unexpected select")
                     else -> if (SLIDERS && tag == 10) readSlider(node, buf) else if (FILE_INPUTS && tag == 15) {
                         check(mask and MASK_TEXT_STR != 0)
                         readFileInput(node, buf)

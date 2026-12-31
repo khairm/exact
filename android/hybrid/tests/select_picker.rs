@@ -388,3 +388,27 @@ fn a_menu_lists_headings_that_nobody_can_choose() {
     }
     assert_eq!(rows(&scene).1, expected("Offline", false));
 }
+
+#[cfg(all(exact_native, exact_select_control))]
+#[test]
+fn a_bare_select_starts_its_title_inside_its_padding() {
+    let source = r#"component App:
+  view:
+    column:
+      select value="s" appearance="none" padding="0 30px 0 10px" aria-label="Size" testId="start":
+        option "Small" value="s"
+      select value="s" appearance="none" text-align="center" aria-label="Size" testId="middle":
+        option "Small" value="s"
+      select value="s" padding="0 30px 0 10px" aria-label="Size" testId="own":
+        option "Small" value="s"
+"#;
+    let mut scene = wire::Mirror::default();
+    scene.apply(&boot(source).unwrap().take_and_acknowledge_delta().unwrap());
+    let place = |name| scene.nodes[&scene.by_test_id(name).unwrap()].select_place;
+    assert_eq!(
+        place("start"),
+        Some((15 << 3 | 1 << 10, [0., 30., 0., 10.]))
+    );
+    assert_eq!(place("middle"), Some((15 << 3, [0.; 4])));
+    assert_eq!(place("own"), None);
+}

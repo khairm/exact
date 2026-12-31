@@ -78,7 +78,7 @@ impl Session {
                 .is_some_and(|p| p.node.kind == Kind::NativeView as u32);
         let covered = self.cover_roots.contains(&id) || ax & state::DISPLAYNONE != 0;
         let valued = ax & state::VALUED != 0;
-        let bare = n.flags & flag::FIELDBARE != 0;
+        let bare = n.flags & flag::FIELDBARE != 0 && n.kind == Kind::Field as u32;
         let mut wire_flags = (n.flags & (NODE_WIRE_FLAGS_MASK & !FLAG_FIELD_BARE))
             | if bare { FLAG_FIELD_BARE } else { 0 }
             | if covered { FLAG_COVERED } else { 0 }

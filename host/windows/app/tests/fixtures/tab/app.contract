@@ -27,7 +27,7 @@ component App:
       if answered:
         button "Remove" aria-keyshortcuts="F8" press=remove
       else:
-        button "Ask" aria-keyshortcuts="K F8 Control+K Control+C" command="show-modal" commandfor="ask" testId="ask-button"
+        button "Ask" aria-keyshortcuts="K Escape F8 Control+K Control+C" command="show-modal" commandfor="ask" testId="ask-button"
       dialog id="ask" aria-label="Sure?":
         text `Behind: ${links}`
         button "Yes" press=answer command="close" commandfor="ask" testId="yes"

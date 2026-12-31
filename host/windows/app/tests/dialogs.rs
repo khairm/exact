@@ -666,3 +666,42 @@ fn effects_changes_repaint_only_an_open_blurred_dialog() {
     click(&mut display, "flat");
     assert_eq!(frames(&mut display), 0);
 }
+
+#[test]
+fn a_dialog_shows_above_a_panel_with_a_z_index() {
+    for wrapped in [false, true] {
+        let dialog = r##"dialog id="sure" aria-label="Sure" position="absolute" left=100 top=100 width=100 height=80 background-color="#00ff00":
+BUTTON"##;
+        let (dialog, button) = match wrapped {
+            false => (dialog.to_owned(), "        "),
+            true => (format!("box:\n        {dialog}"), "          "),
+        };
+        let dialog = dialog.replace(
+            "BUTTON",
+            &format!("{button}button \"Yes\" press=shut testId=\"yes\""),
+        );
+        let source = format!(
+            r##"component App:
+  action ask:
+    showModal("sure")
+  action shut:
+    close("sure")
+  view:
+    column position="relative" width=400 height=400:
+      {dialog}
+      column position="absolute" inset=0 z-index=4 background-color="#ffffff":
+        button "Ask" press=ask testId="ask"
+"##
+        );
+        let mut display = open(&source);
+        let green = |display: &_| {
+            let all = colours(display, [0, 0, 400, 400]);
+            all.iter().any(|c| c.0 == 0x00ff00)
+        };
+        assert!(!green(&display));
+        click(&mut display, "ask");
+        assert!(green(&display), "in a box: {wrapped}");
+        click(&mut display, "yes");
+        assert!(!green(&display));
+    }
+}

@@ -695,6 +695,11 @@ pub(crate) fn encode_dialog_tail(
         };
         state.projection_dirty |= tail.dialogs.iter().any(recoloured);
     }
+    // And so does a style that sets the corners.
+    if let Some(tail) = &state.last_tail {
+        let mut rows = tail.dialogs.iter();
+        state.projection_dirty |= rows.any(|r| r.own_corners != engine.sets_corners(r.node));
+    }
     if !force_emit && !state.projection_dirty && state.last_tail.is_some() {
         return;
     }

@@ -630,7 +630,7 @@ impl<const DATA: bool, const EDITS: bool, const ROUTES: bool, const SELECT: u32>
             let blocked = self.has_pending_dialog_show();
             #[cfg(not(exact_native))]
             let blocked = false;
-            if blocked || (ROUTES && want.is_some_and(|w| self.back_top_visit() != Some(w))) {
+            if blocked || (ROUTES && want.is_some_and(|w| self.system_back_visit() != Some(w))) {
                 self.receiver.dispatched = Verdict::Dropped;
                 return self.refuse_input(Verdict::Dropped, due_verdict);
             }

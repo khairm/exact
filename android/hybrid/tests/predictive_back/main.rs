@@ -1436,3 +1436,100 @@ fn rooted_depth_1_modal_does_not_enable_predictive_back() {
         !entries[0].is_back_top && !exact_android::entries_delta::predictive_back_enabled(&entries)
     );
 }
+
+#[cfg(exact_native)]
+#[test]
+fn back_presses_an_enabled_control_on_the_first_page() {
+    let mut session = boot_session(
+        r#"routes nav:
+  list "/"
+
+component App:
+  state editing = false
+  state saving = false
+  state closed = 0
+  action edit:
+    editing = true
+  action save:
+    saving = !saving
+  action close:
+    editing = false
+    closed = closed + 1
+  view:
+    main navigationKey=`${top(nav).id}` navigationBack=(editing ? "leave" : ""):
+      button "Edit" press=edit testId="edit"
+      button "Save" press=save testId="save"
+      if editing:
+        button "Close" id="leave" press=close disabled=saving testId="leave"
+      text `Closed ${closed}` testId="closed"
+"#,
+    );
+    let mut mirror = Mirror::default();
+    let mut turn = |session: &mut Session, name: Option<&str>, now| {
+        if let Some(name) = name {
+            let id = mirror.by_test_id(name).unwrap();
+            assert!(session.press(mirror.revision, id, mirror.nodes[&id].generation, now));
+        }
+        let delta = session.take_and_acknowledge_delta().unwrap();
+        mirror.apply(&delta);
+        let entries = decode_entr_from_delta(&delta);
+        let text = mirror.by_test_id("closed").unwrap();
+        let takes = exact_android::entries_delta::predictive_back_enabled(&entries);
+        assert_eq!(takes, session.back_top_visit().is_some());
+        (takes, mirror.nodes[&text].text.clone())
+    };
+    assert_eq!(turn(&mut session, None, 0), (false, "Closed 0".into()));
+    assert_eq!(
+        turn(&mut session, Some("edit"), 10),
+        (true, "Closed 0".into())
+    );
+    assert_eq!(
+        turn(&mut session, Some("save"), 20),
+        (false, "Closed 0".into())
+    );
+    assert_eq!(
+        turn(&mut session, Some("save"), 30),
+        (true, "Closed 0".into())
+    );
+    let visit = session.back_top_visit().unwrap();
+    assert!(session.back_if_visit(visit, 40));
+    assert_eq!(turn(&mut session, None, 50), (false, "Closed 1".into()));
+}
+
+#[cfg(exact_native)]
+#[test]
+fn a_first_page_offers_back_for_a_control_that_does_more_than_go_back() {
+    let offers = |control: &str| {
+        let source = format!(
+            r#"routes nav:
+  list "/"
+
+component App:
+  state closed = 0
+  action leave:
+    nav = back(nav)
+  action close:
+    closed = closed + 1
+  view:
+    main navigationKey=`${{top(nav).id}}` navigationBack="leave":
+      text `Closed ${{closed}}`
+      {control}
+"#
+        );
+        let mut session = boot_session(&source);
+        let delta = session.take_and_acknowledge_delta().unwrap();
+        exact_android::entries_delta::predictive_back_enabled(&decode_entr_from_delta(&delta))
+    };
+    assert!(offers(r#"button "Close" id="leave" press=close"#));
+    assert!(!offers(r#"button "Back" id="leave" press=leave"#));
+    // A control that is not shown is how an app takes Back without a button.
+    assert!(offers(
+        r#"button "Close" id="leave" press=close display="none""#
+    ));
+    #[cfg(exact_dialogs)]
+    assert!(offers(
+        r#"button "Close" id="leave" commandfor="sure" command="show-modal"
+      dialog id="sure" aria-label="Sure":
+        text "Discard?""#
+    ));
+}

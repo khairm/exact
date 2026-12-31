@@ -1164,6 +1164,12 @@ impl<const DATA: bool, const EDITS: bool, const ROUTES: bool, const SELECT: u32>
             .or_else(|| self.tab_return().map(|(visit, _)| visit))
     }
 
+    /// A build without `navigationBack` guards has no control that takes Back.
+    #[cfg(any(exact_core_no_std, all(exact_core_product, not(exact_native))))]
+    pub fn system_back_visit(&self) -> Option<u64> {
+        self.back_top_visit()
+    }
+
     /// Visit ids removed if `Event::Back` fires right now, including live inspector
     /// `dismiss_group` truncation (`LLP 1212.003` D3). A `--back-to-first-tab` root switch
     /// has no predecessor on the selected stack and pops no visits.
@@ -1211,7 +1217,7 @@ impl<const DATA: bool, const EDITS: bool, const ROUTES: bool, const SELECT: u32>
             return Verdict::Dropped;
         }
         if let Some(want) = expected_visit {
-            if self.back_top_visit() != Some(want) {
+            if self.system_back_visit() != Some(want) {
                 return Verdict::Dropped;
             }
         }

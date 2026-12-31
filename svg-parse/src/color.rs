@@ -98,7 +98,7 @@ pub fn parse_color_value(text: &str) -> Option<ParsedColor> {
                 },
             );
         }
-    } else if COLOR_ROLES.contains(&trimmed) {
+    } else if COLOR_ROLES.contains(&trimmed) && color_role(trimmed).is_some() {
         return Some(ParsedColor::Unsupported("role"));
     }
     classify_branch(trimmed)

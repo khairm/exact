@@ -143,13 +143,15 @@ pub(crate) fn checked(scene: &Snapshot, id: u32) -> Option<bool> {
 /// The select whose record a change to `id` renews. Its record carries its options.
 #[cfg(exact_select_control)]
 pub(crate) fn changed_select(scene: &Snapshot, id: u32, bit: u8) -> Option<u32> {
-    use crate::delta::{MASK_CHILDREN, MASK_META_STR, MASK_TEXT_STR};
+    use crate::delta::{MASK_CHILDREN, MASK_META_STR, MASK_TEXT_STR, MASK_TEXT_STYLE};
     let select = |id: u32| {
         let kind = scene.item(id)?.node.kind;
         (kind == exact_scene::Kind::Select as u32).then_some(id)
     };
     match select(id) {
-        Some(_) if bit & (MASK_CHILDREN | MASK_META_STR | MASK_TEXT_STR) == 0 => None,
+        Some(_) if bit & (MASK_CHILDREN | MASK_META_STR | MASK_TEXT_STR | MASK_TEXT_STYLE) == 0 => {
+            None
+        }
         Some(id) => Some(id),
         None => {
             let holder = scene.parent(id)?;
@@ -272,7 +274,32 @@ pub(crate) fn uses_insets(snapshot: &Snapshot, id: u32) -> bool {
             || item.node.flags & exact_scene::flag::FIELDMULTILINE != 0
             || cfg!(any(exact_single_line_inputs, not(exact_core_product)))
                 && item.node.kind == exact_scene::Kind::Field as u32
+            || cfg!(exact_select_control) && item.node.kind == exact_scene::Kind::Select as u32
     })
+}
+
+/// The place of a bare select's title, in the words of a `ButtonFace`: its alignment and insets.
+#[cfg(all(exact_native, exact_select_control))]
+fn encode_bare_select(buf: &mut Vec<u8>, snapshot: &Snapshot, node: u32) {
+    let bare = |i: &exact_scene::Item| i.node.flags & exact_scene::flag::FIELDBARE != 0;
+    if !snapshot.item(node).is_some_and(bare) {
+        return;
+    }
+    let style = snapshot.row::<exact_scene::TextStyle>(node);
+    let align: u32 = match style.map_or(0, |(s, _)| s.alignment) {
+        1 => 3,
+        2 => 0,
+        3 => 4,
+        6 => 2,
+        _ => 1,
+    };
+    let row = snapshot.row::<exact_scene::FieldInsets>(node);
+    let edges = row.map_or([0.; 4], |(e, _)| [e.top, e.right, e.bottom, e.left]);
+    buf.push(0x2f);
+    buf.extend_from_slice(&(15 << 3 | align << 10).to_le_bytes());
+    for edge in edges {
+        buf.extend_from_slice(&edge.to_le_bytes());
+    }
 }
 
 #[cfg(all(exact_native, exact_scene_admission, exact_caret_color))]
@@ -330,7 +357,7 @@ fn caret_color(
 /// Encode the optional self-framing `FieldHints` tail inside `MASK_META_STR`:
 /// - Tag 0 carries no hints. Tag 2 carries minimum and maximum epoch days (i32::MIN if absent).
 /// - Tag 8 carries a select's chosen index, or -1, then a row, a title, a value and an enabled byte
-///   for each option.
+///   for each option. Tag 0x2f before it carries the packed alignment and the insets of a bare one.
 /// - Tag 12 carries whether a time has a date, its minimum and maximum (i64::MIN if absent) in
 ///   minutes since midnight or 1970-01-01T00:00, and its step in minutes, with 0 for no step.
 /// - Tag 15 carries the `FormControl` flags of a file input, whose text is its `accept`.
@@ -358,6 +385,7 @@ pub fn encode_field_hints(
     {
         #[cfg(exact_select_control)]
         if let Some(choices) = choices(snapshot, node) {
+            encode_bare_select(buf, snapshot, node);
             buf.push(8);
             #[cfg(any(not(exact_core_product), exact_option_groups))]
             if !choices.groups.is_empty() {

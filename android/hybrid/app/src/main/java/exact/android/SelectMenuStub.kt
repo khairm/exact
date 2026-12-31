@@ -10,7 +10,7 @@ typealias SelectHost = ExactPickerHost
 internal fun SceneState.clearSelects(hardReset: Boolean) {}
 internal fun SceneState.removeSelect(id: Int) {}
 internal fun SceneState.isSelect(id: Int) = false
-internal fun SceneState.readSelect(node: SceneNode, buf: ByteBuffer): FieldHints? = null
+internal fun SceneState.readSelect(node: SceneNode, buf: ByteBuffer, bare: Boolean): FieldHints? = null
 internal fun SceneState.dismissMenu() {}
 internal fun SceneState.reconcileMenu() {}
 internal fun SceneState.showMenu(

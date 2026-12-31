@@ -63,13 +63,15 @@ internal fun SceneState.removeSelect(id: Int) {
 
 internal fun SceneState.isSelect(id: Int) = id in selects
 
-/** Read the options, which replace the tail that a field would have. */
-internal fun SceneState.readSelect(node: SceneNode, buf: ByteBuffer): FieldHints? {
+/** Read the options, which replace the tail that a field would have. A [bare] select first has the place of its title. */
+internal fun SceneState.readSelect(node: SceneNode, buf: ByteBuffer, bare: Boolean): FieldHints? {
+    val place = if (bare) FieldHints(buf.int, 0, buf.float, buf.float, buf.float, buf.float) else null
+    if (bare) check(buf.get().toInt() == 8)
     val selected = buf.int
     val options = List(buf.int) { Choice(buf.long, readUtf8(buf), readUtf8(buf), buf.get() != 0.toByte()) }
     selects[node.id] = Choices(options, selected)
     if (node.label.isNotEmpty() && node.text.isNotEmpty()) node.label = "${node.label}, ${node.text}"
-    return null
+    return place
 }
 
 /**

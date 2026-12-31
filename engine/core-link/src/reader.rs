@@ -157,6 +157,8 @@ pub struct Web {
     pub allows: &'static [&'static str],
     /// It tells the app where a page goes, with the events of `FRAME_EVENTS` after `load`.
     pub moves: bool,
+    /// `preventDefault()` in `navigate=` keeps a page of the web in its place.
+    pub holds: bool,
 }
 
 /// Keys are one-based declaration numbers. Computed sources may
@@ -234,8 +236,11 @@ pub fn documents(
             }
         }
         if let Some(web) = page {
-            if navigates && frame_veto(plan, node) != Some(false) {
+            if navigates && !web.holds && frame_veto(plan, node) != Some(false) {
                 return Err(refuse(FOLLOWS));
+            }
+            if frame_veto(plan, node).is_none() {
+                return Err(refuse(DECIDES));
             }
             if exact_core_plan::presentation::fits_document(plan, &node) {
                 return Err(refuse(FITS));
@@ -473,10 +478,8 @@ pub(crate) fn android(plan: &Plan, node: exact_plan::NodesRow) -> Result<(), Str
     }
     let events = [&FRAME_EVENTS[..], &[Message, Newwindow]].concat();
     let page = frame(plan, node, &events, true, refuse)?;
-    let veto = frame_veto(plan, node).ok_or_else(|| {
-        refuse("must decide before `navigate=` runs. Move `preventDefault()` before any branch or remove it")
-    })?;
-    if veto && (page.sandbox != Some("") || partition.is_some() || origins.is_some()) {
+    let veto = frame_veto(plan, node).ok_or_else(|| refuse(DECIDES))?;
+    if veto && (page.sandbox.is_none() || partition.is_some() || origins.is_some()) {
         return Err(refuse(VETO));
     }
     let names = node_bindings(plan, &node).filter(|b| b.is_prop(PropId::Partition));
@@ -524,9 +527,9 @@ pub(crate) fn android(plan: &Plan, node: exact_plan::NodesRow) -> Result<(), Str
         if b.is_prop(PropId::Src)
             && binding_closed_values(plan, &b, |v| {
                 let src = v.as_str()?;
-                (html_data(src) && !tab
+                (html_data(src) && !tab && (!veto || page.sandbox == Some(""))
                     // A message names its page on one line.
-                    || !veto && !(tab && src.contains('\n'))
+                    || !(tab && src.contains('\n'))
                         && exact_core_fetch::normalized_request_url(src)
                             .is_some_and(|url| url.starts_with("https://")))
                 .then_some(())
@@ -562,7 +565,10 @@ const FETCH: &str =
 
 const FITS: &str = r#"takes its height only from a document of the app. Give a web page a `height` and remove `frame-sizing="content-height"`"#;
 
-const VETO: &str = r#"takes `preventDefault()` only on a data:text/html page with sandbox="". Use that source and sandbox or remove `preventDefault()`"#;
+const VETO: &str = r#"takes `preventDefault()` only on a web page without a `partition` or `messageOrigins`, or on a data:text/html page with sandbox="". Use that source and sandbox or remove `preventDefault()`"#;
+
+const DECIDES: &str =
+    "must decide before `navigate=` runs. Move `preventDefault()` before any branch or remove it";
 
 const FOLLOWS: &str =
     "follows a link after `navigate=` runs. Remove `preventDefault()` from its action";

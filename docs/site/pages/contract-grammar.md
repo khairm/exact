@@ -2243,7 +2243,7 @@ component App
 | `currententrychange` | When the page shows another document, or its title or history changes. After a redirect, `e.url` is the final address. |
 | `navigatesuccess` | When the document has loaded. |
 | `navigateerror` | When a page fails to load. `e.error` is `NetworkError` for a failed request or an HTTP error status, `AbortError` after `stopLoading`, and on Linux also when a link of the page that is still there takes the place of the new one, `InvalidStateError` when `traverseHistory` finds no entry, `NotSupportedError` for an address that has no host or is not HTTP, HTTPS or `about:blank`, and `crashed` when the page’s process ends. `e.message` gives the reason. |
-| `navigate` | When someone presses a link that opens in the page. `e.destination` is the link and `e.url` the page that holds it. A web page follows the link without waiting for the action. A message can stay, as below. |
+| `navigate` | When someone presses a link that opens in the page. `e.destination` is the link and `e.url` the page that holds it. A web page follows the link without waiting for the action, unless the action [keeps it in place](#keep-a-web-page-in-place). A message can stay, as below. |
 
 Each event has the page’s `url`, `title`, `canGoBack` and `canGoForward`. `loading` is true from when a document is shown until it has loaded. It stays false while the page waits for a server to answer. The `url` of a `data:text/html` page is `about:blank`. On a document of the app, Windows and Linux report only `navigate`, and `exact check` refuses the other events. All three platforms leave the other fields empty.
 
@@ -2280,7 +2280,22 @@ A script that clicks a link by itself gets no report. It can use a person’s pr
 
 Use `sandbox="allow-scripts"` only with scripts you trust. On iOS it requires `navigate=`. On macOS, Windows and Linux you can use `message=` instead or together with `navigate=`.
 
-Android reports the links of a document with `sandbox="allow-scripts"` and follows them. `exact check android` refuses `preventDefault()` in the action of such a document, and every platform refuses it for a web page. On the web, the parent cannot observe a cross-origin frame’s redirects. `exact check web` refuses `navigate=` on an iframe.
+Android reports the links of a document with `sandbox="allow-scripts"` and follows them. `exact check android` refuses `preventDefault()` in the action of such a document. On the web, the parent cannot observe a cross-origin frame’s redirects. `exact check web` refuses `navigate=` on an iframe.
+
+#### Keep a web page in place
+
+On Android and Windows, `preventDefault()` in the `navigate=` action keeps a web page where the app put it. Call it before any branch. Here a link opens in the browser and the report stays:
+
+```contract
+component App
+  action follow(e: FrameNavigation)
+    preventDefault()
+    openURL(e.destination)
+  view
+    iframe "https://example.com/report" id="report" sandbox="allow-scripts" height=400 navigate=follow
+```
+
+The page still goes where the app sends it with `src`, `navigate`, `traverseHistory` or `reload`, follows a server redirect on the way, and scrolls to a link such as `#note`. The action gets each HTTP or HTTPS link that a person presses, also one with `target="_blank"`. When a script or an automatic refresh asks for another page, nothing happens. On Android, a script can still send a form with `POST`. Android refuses `preventDefault()` on an `iframe` with a `partition` or `messageOrigins`, and Linux, iOS and macOS refuse it on a web page.
 
 #### Give a tab its own storage
 

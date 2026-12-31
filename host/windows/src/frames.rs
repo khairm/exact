@@ -14,6 +14,7 @@ use std::{
     path::PathBuf,
     sync::{Arc, Mutex},
 };
+use url::Url;
 
 /// What an app's own program gives its frames.
 #[derive(Default)]
@@ -52,6 +53,35 @@ pub enum Content {
     Web(Arc<str>),
 }
 
+/// The addresses that the app asked for and that have not started yet, in their order.
+#[derive(Default)]
+pub struct Asked(Vec<Url>);
+
+impl Asked {
+    pub fn add(&mut self, address: &str) {
+        self.0.extend(Url::parse(address));
+    }
+
+    pub fn fails(&mut self) {
+        self.0.pop();
+    }
+
+    /// Whether the page that starts is one of them. It has overtaken those before it.
+    pub fn starts(&mut self, address: &str) -> bool {
+        let to = Url::parse(address).ok();
+        let at = self.0.iter().position(|asked| Some(asked) == to.as_ref());
+        at.inspect(|&at| drop(self.0.drain(..=at))).is_some()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    pub fn clear(&mut self) {
+        self.0.clear();
+    }
+}
+
 /// One `iframe` for the frame just shown, in client pixels.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Shown {
@@ -62,6 +92,8 @@ pub struct Shown {
     pub scripts: bool,
     /// The app listens to what this page of the web does, or takes the links of this document.
     pub listens: bool,
+    /// This page of the web goes only where the app sends it.
+    pub holds: bool,
     /// How the keyboard came to it, while it has the focus of the page.
     pub entry: Option<Entry>,
     /// Its box inside the border. It is empty while a dialog or the page hides it.
@@ -233,6 +265,7 @@ impl Frames {
                 content: open.content.clone(),
                 scripts: open.scripts(),
                 listens: open.page.listens && open.content != Content::Nothing,
+                holds: open.page.holds && matches!(open.content, Content::Web(_)),
                 entry: host.page_entry(*node),
                 area: Rect::default(),
                 clip: Rect::default(),

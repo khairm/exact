@@ -163,6 +163,7 @@ impl Art {
         let web = Some(exact_core_link::reader::Web {
             allows: &[],
             moves: true,
+            holds: true,
         });
         match exact_core_link::reader::documents(plan, root, false, "Windows", events, web) {
             Ok(documents) => {

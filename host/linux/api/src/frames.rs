@@ -48,6 +48,7 @@ pub(super) fn documents(plan: &Plan, root: &Path) -> Result<BTreeMap<u32, String
     let web = Web {
         allows: &["allow-same-origin", "allow-forms", "allow-popups"],
         moves: true,
+        holds: false,
     };
     let events = &[Load, Message, Close, Navigate];
     let documents = reader::documents(plan, root, false, "Linux", events, Some(web))?;

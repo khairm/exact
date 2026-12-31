@@ -128,6 +128,10 @@ internal data class FrameDocument(
         // Not a row, but the number after them.
         const val WINDOW = 5
 
+        /** Whether the address is a place in the page that is there. */
+        fun within(page: String?, address: String) =
+            '#' in address && address.substringBefore('#') == page?.substringBefore('#')
+
         fun link(scheme: String?) = scheme.equals("http", true) || scheme.equals("https", true)
     }
 }

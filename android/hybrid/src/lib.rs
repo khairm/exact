@@ -1146,9 +1146,10 @@ impl Session {
         self.finish_back(now_ms)
     }
 
-    /// Outgoing visit for the current stack pop or opted-in tab switch.
+    /// The visit that Back acts on: the outgoing one of a pop or an opted-in tab switch, or the
+    /// first page of a stack while its `navigationBack` control is enabled.
     pub fn back_top_visit(&self) -> Option<u64> {
-        self.engine().back_top_visit()
+        self.engine().system_back_visit()
     }
 
     /// True when no native dialog is open or pending presentation on this session.
@@ -1166,7 +1167,7 @@ impl Session {
     /// Returns `true` iff the Back turn itself was accepted.
     pub fn back_if_visit(&mut self, expected_visit: u64, now_ms: u64) -> bool {
         if !self.no_open_dialogs()
-            || self.engine().back_top_visit() != Some(expected_visit)
+            || self.engine().system_back_visit() != Some(expected_visit)
             || self.engine_mut().post_back_fenced(Some(expected_visit)) != Verdict::Queued
         {
             return false;

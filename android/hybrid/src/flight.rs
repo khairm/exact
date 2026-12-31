@@ -455,7 +455,7 @@ impl Session {
                     }
                     #[cfg(any(exact_back_fence, not(target_os = "android")))]
                     if !self.snapshot.entries().is_empty() {
-                        self.snapshot_back_top = self.engine.back_top_visit();
+                        self.snapshot_back_top = self.engine.system_back_visit();
                         self.snapshot_back_popped = self.engine.back_popped_visits();
                         self.snapshot_col_rects = self.column_rects();
                         #[cfg(not(exact_native))]

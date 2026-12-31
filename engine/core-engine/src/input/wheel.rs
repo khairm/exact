@@ -136,7 +136,10 @@ impl<const DATA: bool, const EDITS: bool, const ROUTES: bool, const SELECT: u32>
         if follows_router
             && allowed & BACK != 0
             && history.stack.len() > 1
-            && matches!(self.resolve_back_guard(false), Some(BackGuard::Disabled))
+            && matches!(
+                self.resolve_back_guard(super::back_guard::Asks::History),
+                Some(BackGuard::Disabled)
+            )
         {
             allowed &= !BACK;
         }

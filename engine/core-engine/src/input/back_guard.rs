@@ -14,6 +14,14 @@ pub(crate) enum BackGuard {
     },
 }
 
+/// What asks for the control. Only an offer to the host can wait for a frame on its way.
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum Asks {
+    Dispatch,
+    History,
+    Offer,
+}
+
 pub(super) fn enabled(back_guards: bool, plan: &exact_plan::Plan) -> bool {
     #[cfg(exact_native)]
     {
@@ -29,6 +37,31 @@ pub(super) fn enabled(back_guards: bool, plan: &exact_plan::Plan) -> bool {
 impl<const DATA: bool, const EDITS: bool, const ROUTES: bool, const SELECT: u32>
     CoreEngine<DATA, EDITS, ROUTES, SELECT>
 {
+    /// The visit that the system's Back acts on. An enabled `navigationBack` control also takes
+    /// Back on the first page of a stack, unless all it does is go back.
+    pub fn system_back_visit(&self) -> Option<u64> {
+        self.back_top_visit().or_else(|| {
+            let guard = self
+                .view
+                .sites
+                .back_guards
+                .then(|| self.resolve_back_guard(Asks::Offer))??;
+            let session = self.session.as_ref()?;
+            let slot = match guard {
+                BackGuard::Disabled => return None,
+                BackGuard::Press(slot) => slot,
+                #[cfg(all(exact_native, exact_invokers))]
+                BackGuard::Modal { source, .. } => self.view.numbers.id(source.0)?,
+            };
+            let site = self.view.sites.site(session.core(), slot);
+            if site.is_some_and(|(_, site)| site.plain_back(&self.plan)) {
+                return None;
+            }
+            let (routes, value) = session.route()?;
+            Some(exact_route::top(&routes.router(value)?)?.id)
+        })
+    }
+
     pub(super) fn dispatch_back_guard(&mut self, writes: &mut Vec<Write>) -> Verdict {
         match self.find_active_back_guard() {
             Some(BackGuard::Disabled) => Verdict::Dropped,
@@ -45,10 +78,11 @@ impl<const DATA: bool, const EDITS: bool, const ROUTES: bool, const SELECT: u32>
     }
 
     #[cfg(all(exact_native, exact_invokers))]
-    fn back_invocation(&self, slot: exact_core::SlotId, dispatch: bool) -> Option<BackGuard> {
+    fn back_invocation(&self, slot: exact_core::SlotId, asks: Asks) -> Option<BackGuard> {
         if !self.view.sites.modal_back {
             return None;
         }
+        let dispatch = asks == Asks::Dispatch;
         let node = self.session.as_ref()?.reader().number(slot)?;
         let resolve = |scene: &exact_scene::Snapshot| {
             let target = crate::native::modal_target(scene.rows(), node)?;
@@ -64,7 +98,7 @@ impl<const DATA: bool, const EDITS: bool, const ROUTES: bool, const SELECT: u32>
         }
         let (source, target) = current?;
         if !self.view.dialogs.selected
-            || self.view.status.in_flight()
+            || asks != Asks::Offer && self.view.status.in_flight()
             || (dispatch && shown.header.revision != self.view.scene.acknowledged_revision())
             || self
                 .shown_node(node, source.1)
@@ -77,10 +111,10 @@ impl<const DATA: bool, const EDITS: bool, const ROUTES: bool, const SELECT: u32>
     }
 
     pub(crate) fn find_active_back_guard(&self) -> Option<BackGuard> {
-        self.resolve_back_guard(true)
+        self.resolve_back_guard(Asks::Dispatch)
     }
 
-    pub(super) fn resolve_back_guard(&self, _dispatch: bool) -> Option<BackGuard> {
+    pub(super) fn resolve_back_guard(&self, _asks: Asks) -> Option<BackGuard> {
         if !ROUTES {
             return None;
         }
@@ -135,7 +169,7 @@ impl<const DATA: bool, const EDITS: bool, const ROUTES: bool, const SELECT: u32>
                     .handler(slot, exact_plan::EventKind::Press)
                     .map(|_| BackGuard::Press(slot));
                 #[cfg(all(exact_native, exact_invokers))]
-                let guard = guard.or_else(|| self.back_invocation(slot, _dispatch));
+                let guard = guard.or_else(|| self.back_invocation(slot, _asks));
                 guard.map(|guard| if disabled { BackGuard::Disabled } else { guard })
             })
         })

@@ -511,18 +511,19 @@ component Reader(onLink: action(FrameNavigation))
 #[test]
 fn a_page_takes_the_pinch_that_touch_action_leaves_to_it() {
     for (value, zooms) in [
-        ("pan-x pan-y pinch-zoom", true),
-        ("manipulation", true),
-        ("pan-x pan-y", false),
+        ("pan-x pan-y pinch-zoom\" height=200", true),
+        ("manipulation\" height=200", true),
+        ("pan-x pan-y\" height=200", false),
+        ("manipulation\" frame-sizing=\"content-height\"", false),
     ] {
         let source = format!(
-            "component App:\n  view:\n    iframe src=\"data:text/html,Hello\" sandbox=\"\" height=200 touch-action=\"{value}\"\n"
+            "component App:\n  view:\n    iframe src=\"data:text/html,Hello\" sandbox=\"\" touch-action=\"{value}\n"
         );
         let plan = contract::compile(&source).unwrap();
         let mut session = open_with_kept(&Store::default(), &plan, None);
         let bytes = session.take_and_acknowledge_delta().unwrap();
         let at = bytes.windows(4).position(|tag| tag == b"EXWF").unwrap();
-        let policy = b"\x40\x14\0\0\0data:text/html,Hello\0\0\0\0\0\0\0\0\x04";
-        assert_eq!(bytes[at + 8..].starts_with(policy), zooms, "{value}");
+        let policy = b"\x14\0\0\0data:text/html,Hello\0\0\0\0\0\0\0\0\x04";
+        assert_eq!(bytes[at + 9..].starts_with(policy), zooms, "{value}");
     }
 }

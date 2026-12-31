@@ -47,16 +47,17 @@ impl Session {
             let origins = text(PropId::MessageOrigins);
             let scripts = partition.is_some() || text(PropId::Sandbox) == Some("allow-scripts");
             let veto = exact_core_plan::frame_veto(plan, node) == Some(true);
-            let zooms = node_bindings(plan, &node)
-                .filter(|b| b.is_style(StyleId::TouchAction))
-                .any(|b| {
-                    (b.direct_text(plan))
-                        .is_some_and(|t| t == "manipulation" || t.ends_with("pinch-zoom"))
-                });
+            let fits = exact_core_plan::presentation::fits_document(plan, &node);
+            let zooms = !fits
+                && node_bindings(plan, &node)
+                    .filter(|b| b.is_style(StyleId::TouchAction))
+                    .any(|b| {
+                        (b.direct_text(plan))
+                            .is_some_and(|t| t == "manipulation" || t.ends_with("pinch-zoom"))
+                    });
             let extended = partition.is_some() || origins.is_some() || veto || zooms;
             buf.extend_from_slice(b"EXWF");
             push_u32(buf, id);
-            let fits = exact_core_plan::presentation::fits_document(plan, &node);
             let mut flags = u8::from(scripts) | u8::from(fits) << 7;
             for id in node.handlers.iter() {
                 let event = plan.handler(id).event;

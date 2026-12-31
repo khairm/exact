@@ -284,7 +284,8 @@ pub(super) fn editor_flags(kind: Kind, row: &TextNode) -> u32 {
             exact_scene::flag::DISABLED
         };
     }
-    if kind != Kind::Field {
+    // A native host uses this bit of a select for something else.
+    if kind != Kind::Field && (cfg!(exact_native) || kind != Kind::Select) {
         return 0;
     }
     let multiline = row

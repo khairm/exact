@@ -673,3 +673,32 @@ fn reachstart_rearms_only_after_leaving_the_start() {
         }
     }
 }
+
+#[test]
+fn a_select_without_an_appearance_has_only_what_the_app_writes() {
+    let shown = |extra: &str| {
+        let display = open(&format!(
+            r##"component App:
+  view:
+    column padding=10:
+      select value="s" aria-label="Size" appearance="none" width=120 height=40 padding="0 30px" background-color="#ffff00" color="#0000ff" border="2px solid #ff0000" border-radius=0 font-size="19px" font-weight=600 testId="size"{extra}:
+        option "Size" value="s"
+"##
+        ));
+        let meta = display
+            .host
+            .companion()
+            .node(display.host.find("size").unwrap());
+        let font = meta.and_then(|m| m.paragraph).map(|p| (p.size, p.weight));
+        assert_eq!(font, Some((19., 600)), "{extra}: its own font");
+        let [x, y, w, h] = bounds(&display, "size");
+        let sides = [(x, y), (x + w - 1, y + h - 1)].map(|(x, y)| pixel(&display, x, y));
+        assert_eq!(sides, [0xff0000; 2], "{extra}: its own corners");
+        let [left, right] = [x + 2, x + w - 30].map(|x| colours(&display, [x, y + 2, 28, h - 4]));
+        assert_eq!(left.len(), 1, "{extra}: {left:x?}");
+        assert_eq!((left[0].0, &right), (0xffff00, &left), "{extra}: no mark");
+        colours(&display, [x + 32, y + 2, w - 64, h - 4])
+    };
+    assert!(shown("").iter().any(|c| c.0 == 0x0000ff));
+    assert!(shown(" disabled=true").len() > 1, "the title stays");
+}

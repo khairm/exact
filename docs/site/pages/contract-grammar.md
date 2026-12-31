@@ -2415,6 +2415,8 @@ A link inside the document, such as `<a href="#note">`, scrolls to the element w
 
 On macOS, the system can end the process that shows a document. The frame is then empty. `navigateerror` tells the app once, with `e.error` as `crashed`, and `reload(id)` opens the document again. `load` runs when it is there.
 
+Android can end the process of a page too, also in the background. After `crashed`, `navigate` or `reload(id)` starts the page again. `reload` then goes to the last address that the app gave, not to a link that a person followed since.
+
 ```contract
 component App
   state chapter = "data:text/html;charset=utf-8,%3Cp%3EHello%3C/p%3E"

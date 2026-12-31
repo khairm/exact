@@ -140,14 +140,24 @@ internal class ExactFrameHost(
         }
         for ((id, page) in pages) {
             val node = scene.nodes[id] ?: continue
-            // An address that the app asks for after the page's process has ended starts another one.
-            if (mounts[id]?.page?.gone == true && commands.any { it.id == id && it.kind == 1 }) {
-                mounts[id] = Mount(node, page.copy())
-            }
-            val mount = mounts[id] ?: Mount(node, page).also {
+            if (id !in mounts) Mount(node, page).also {
                 mounts[id] = it
                 it.open()
             }
+        }
+        for (command in commands) {
+            val mount = mounts[command.id] ?: continue
+            if (!mount.page.gone) mount.run(command)
+            else if (command.kind < 2) {
+                // The page's process has ended. An address starts another one, and `reload` the last address again.
+                val next = Mount(scene.nodes.getValue(command.id), mount.page.copy())
+                mounts[command.id] = next
+                if (command.kind == 0) next.open(mount.address) else next.run(command)
+            }
+        }
+        commands.clear()
+        for ((id, mount) in mounts) {
+            val node = scene.nodes[id] ?: continue
             if (mount.page.gone) continue
             mount.scheme()
             val p = scene.projectFrame(
@@ -156,8 +166,6 @@ internal class ExactFrameHost(
             mount.visibility = if (p == null) View.INVISIBLE else View.VISIBLE
             if (p != null) mount.place(node, p)
         }
-        for (command in commands) mounts[command.id]?.let { if (!it.page.gone) it.run(command) }
-        commands.clear()
     }
 
     private inner class Mount(node: SceneNode, val page: FrameDocument) : FrameLayout(root.context) {
@@ -233,11 +241,16 @@ internal class ExactFrameHost(
             }
         }
 
-        fun open() {
+        /** Where `navigate` went last. */
+        var address: String? = null
+            private set
+
+        fun open(last: String? = null) {
             if (refusal != null) return refuse(refusal)
-            if (page.canLoad) {
+            address = last
+            if (last != null || page.canLoad) {
                 page.ask()
-                web.loadUrl(client.url)
+                web.loadUrl(last ?: client.url)
             } else Log.w(TAG, "Blocked iframe source")
         }
 
@@ -262,6 +275,7 @@ internal class ExactFrameHost(
                         return refuse("navigate takes an http or https address")
                     }
                     page.ask()
+                    address = url
                     web.loadUrl(url)
                 }
                 3 -> {

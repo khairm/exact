@@ -43,12 +43,12 @@ internal object FrameDocumentTest {
         load("https://example.com/", 0)
         load("https://example.com/next", 1)
 
-        fun command(kind: Int, delta: Int = 0, url: String = "") {
+        fun command(kind: Int, delta: Int = 0, url: String = "", turn: Boolean = true) {
             val text = url.toByteArray()
             val tail = java.nio.ByteBuffer.allocate(17 + text.size).order(java.nio.ByteOrder.LITTLE_ENDIAN)
             tail.putInt(0x52575845).putInt(3).put(kind.toByte()).putInt(delta).putInt(text.size).put(text).flip()
             host(tail)
-            host.sync()
+            if (turn) host.sync()
         }
         val next = "https://example.com/next"
         command(2, delta = -1)
@@ -160,6 +160,21 @@ internal object FrameDocumentTest {
         command(1, url = next)
         val revived = (root.getChildAt(0) as android.widget.FrameLayout).getChildAt(0) as android.webkit.WebView
         check(inline.url == null && revived.url == next && taken().isEmpty())
+        revived.webViewClient.onRenderProcessGone(revived, gone)
+        taken()
+        command(0)
+        val again = (root.getChildAt(0) as android.widget.FrameLayout).getChildAt(0) as android.webkit.WebView
+        check(again !== revived && again.url == next && taken().isEmpty())
+        // The first address of this frame loads nothing. A stop before the reload is over.
+        show("about:blank")
+        host.sync()
+        command(1, url = next)
+        fun shownNow() = (root.getChildAt(0) as android.widget.FrameLayout).getChildAt(0) as android.webkit.WebView
+        shownNow().let { it.webViewClient.onRenderProcessGone(it, gone) }
+        taken()
+        command(3, turn = false)
+        command(0)
+        check(shownNow().url == next && taken().isEmpty())
         val message = "data:text/html,Message"
         show(message, veto = true)
         host.sync()

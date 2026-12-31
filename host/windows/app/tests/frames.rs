@@ -7,7 +7,7 @@ use exact_linux::{
 };
 use exact_plan::EventKind::*;
 use exact_windows::{
-    frames::{Content, Heard, Measured, Shown},
+    frames::{Asked, Content, Heard, Measured, Shown},
     Display, Held, Input,
 };
 use exact_windows_api::describe;
@@ -460,6 +460,23 @@ fn seeded_the_app_hears_what_a_web_page_does() {
     assert_eq!(app.asks(), [(next.document, Ask::Refused)]);
 }
 
+#[test]
+fn a_page_whose_links_the_app_takes_leads_nowhere_by_itself() {
+    let mut app = open("held");
+    let page = shown(&mut app, "page");
+    assert!(page.listens && page.holds && !shown(&mut app, "quiet").holds);
+    let link = "https://pages.test/two";
+    let message = app.targets().told(page.document, Some(7), pressed(link));
+    app.deliver(message.unwrap(), |frame, _| Ok(frame)).unwrap();
+    assert!(says(
+        &mut app,
+        "Link 1 https://pages.test/two from about:blank"
+    ));
+    assert_eq!(shown(&mut app, "page"), page);
+    let mut browse = open("browse");
+    assert!(!shown(&mut browse, "page").holds);
+}
+
 /// The report of a link of a document.
 fn pressed(destination: &str) -> Told {
     Told {
@@ -612,4 +629,19 @@ fn seeded_a_dialog_opens_at_a_frame_only_when_its_document_has_room() {
         click(&mut app, "open");
         assert_eq!(app.host.focus(), app.host.find(first), "{height}");
     }
+}
+
+#[test]
+fn only_the_start_of_an_address_that_the_app_asked_for_is_its_own() {
+    let mut asked = Asked::default();
+    asked.add("https://Pages.test");
+    asked.add("https://pages.test/a b");
+    // A link pressed meanwhile takes nothing away.
+    assert!(!asked.starts("https://pages.test/link"));
+    assert!(asked.starts("https://pages.test/") && !asked.starts("https://pages.test/"));
+    assert!(asked.starts("https://pages.test/a%20b") && asked.is_empty());
+    asked.add("https://pages.test/one");
+    asked.add("https://pages.test/two");
+    assert!(asked.starts("https://pages.test/two"));
+    assert!(asked.is_empty(), "the second address overtook the first");
 }

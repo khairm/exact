@@ -4,7 +4,7 @@
 //! it can deliver other messages, so nothing here stays borrowed across one.
 use super::{forms::cut, keys, modifiers, Display, Message, Port, Sender, Targets};
 use crate::{
-    frames::{Content, Heard, Measured, Shown, Web},
+    frames::{Asked, Content, Heard, Measured, Shown, Web},
     Input,
 };
 use display::{
@@ -608,11 +608,15 @@ impl Open {
                     self.begin(&view)?;
                 }
                 // To go to a place in the page starts nothing that ends.
-                self.tale.ours.set(page);
+                if page {
+                    self.tale.asked.borrow_mut().add(address);
+                }
                 self.tale.busy.set(page);
                 let sent = view.Navigate(&HSTRING::from(address));
                 if sent.is_err() {
-                    self.tale.ours.set(false);
+                    if page {
+                        self.tale.asked.borrow_mut().fails();
+                    }
                     self.tale.busy.set(false);
                 }
                 return sent;
@@ -715,8 +719,8 @@ impl Open {
         };
         let (back, forward) = self.ways(&view)?;
         match delta {
-            -1 if back => return self.tale.steps(view.GoBack()),
-            1 if forward => return self.tale.steps(view.GoForward()),
+            -1 if back => return self.tale.steps(|| view.GoBack()),
+            1 if forward => return self.tale.steps(|| view.GoForward()),
             -1 | 1 => return nowhere(self),
             _ => (),
         }
@@ -741,7 +745,7 @@ impl Open {
             let entry = HSTRING::from(format!(r#"{{"entryId":{id}}}"#));
             let to = w!("Page.navigateToHistoryEntry");
             open.tale
-                .steps(view.CallDevToolsProtocolMethod(to, &entry, None))
+                .steps(|| view.CallDevToolsProtocolMethod(to, &entry, None))
         }));
         view.CallDevToolsProtocolMethod(w!("Page.getNavigationHistory"), w!("{}"), &go)
     }
@@ -845,6 +849,7 @@ impl Open {
         // The next load can replace this web view.
         self.asked.set(false);
         self.tale.clearing.set(0);
+        self.tale.asked.borrow_mut().clear();
         let view = match view {
             Ok(view) => view,
             Err(e) => {
@@ -910,20 +915,23 @@ impl Open {
                 let link = uri.starts_with("https://")
                     || uri.starts_with("http://")
                     || uri == "about:blank";
-                if let Some(open) = open.upgrade().filter(|_| link) {
-                    open.navigation.set(Some(number));
+                match open.upgrade().filter(|_| link) {
+                    Some(open) => {
+                        let goes = open.starts(&args, uri.clone())?;
+                        if goes {
+                            open.navigation.set(Some(number));
+                        }
+                        goes
+                    }
+                    None => link,
                 }
-                link
             } else {
                 uri.starts_with("about:blank#") || whole && open.upgrade().is_some_and(sent)
             };
             args.SetCancel(!stays)?;
-            let Some(open) = open.upgrade() else {
+            let Some(open) = open.upgrade().filter(|_| !web) else {
                 return Ok(());
             };
-            if web && stays {
-                return open.starts(&args, uri);
-            }
             let mut pressed = Default::default();
             args.IsUserInitiated(&mut pressed)?;
             if !stays && pressed.as_bool() {
@@ -1074,6 +1082,7 @@ impl Open {
             open.loaded.set(false);
             open.end();
             open.tale.end();
+            open.tale.asked.borrow_mut().clear();
             open.fails("crashed", "the page's process ended".into());
             open.say(STOPPED)
         }));

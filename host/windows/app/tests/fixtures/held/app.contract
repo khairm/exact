@@ -1,0 +1,22 @@
+component App:
+  state link = "none"
+  state links = 0
+  state at = ""
+  state loads = 0
+  action keep(e: FrameNavigation):
+    preventDefault()
+    link = e.destination
+    links = links + 1
+    at = e.url
+  action loaded:
+    loads = loads + 1
+  action go:
+    navigate("page", "https://pages.test/two?first")
+    navigate("page", "https://pages.test/moves")
+  view:
+    column gap=8:
+      text `Link ${links} ${link} from ${at}`
+      text `Loads ${loads}`
+      button "Go" press=go testId="go"
+      iframe "https://pages.test/one" id="page" sandbox="allow-scripts" navigate=keep load=loaded width=300 height=160 aria-label="Page" testId="page"
+      iframe "https://pages.test/two" sandbox="" width=300 height=40 aria-label="Quiet" testId="quiet"

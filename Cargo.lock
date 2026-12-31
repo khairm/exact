@@ -5121,6 +5121,7 @@ dependencies = [
  "png",
  "serde_json",
  "tempfile",
+ "url",
  "webview2-com",
  "windows",
  "windows-core",

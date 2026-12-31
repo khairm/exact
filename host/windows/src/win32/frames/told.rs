@@ -13,8 +13,8 @@ pub(super) struct Tale {
     pub step: Cell<bool>,
     /// The page that is there still loads.
     pub loading: Cell<bool>,
-    /// An address of the app has not started yet, so the next start is no link.
-    pub ours: Cell<bool>,
+    /// The start of one of these is no link.
+    pub asked: RefCell<Asked>,
     /// How often the entries of the last source are going away.
     pub clearing: Cell<u32>,
     /// The browser shows a page of its own about an error.
@@ -30,10 +30,12 @@ struct Place {
 }
 
 impl Tale {
-    pub fn steps(&self, sent: Result<()>) -> Result<()> {
-        if sent.is_ok() {
-            self.busy.set(true);
-            self.step.set(true);
+    pub fn steps(&self, send: impl FnOnce() -> Result<()>) -> Result<()> {
+        let last = (self.busy.replace(true), self.step.replace(true));
+        let sent = send();
+        if sent.is_err() {
+            self.busy.set(last.0);
+            self.step.set(last.1);
         }
         sent
     }
@@ -53,7 +55,6 @@ impl Tale {
         self.busy.set(false);
         self.step.set(false);
         self.loading.set(false);
-        self.ours.set(false);
     }
 }
 
@@ -161,20 +162,20 @@ impl Open {
         }
     }
 
-    /// The person has pressed a link of a document, which stays.
+    /// The person has pressed a link of a document or of a page that stays.
     pub(super) unsafe fn presses(&self, link: String) {
         let web = link.starts_with("https://") || link.starts_with("http://");
-        if web && !self.web.get() {
+        if web && (!self.web.get() || self.shown.borrow().holds) {
             self.tell(Navigate, link, Default::default());
         }
     }
 
-    /// A page is on its way. A person can have asked for it with a link.
+    /// A page is on its way. A person can have asked for it with a link. Returns whether it goes.
     pub(super) unsafe fn starts(
         &self,
         args: &ICoreWebView2NavigationStartingEventArgs,
         to: String,
-    ) -> Result<()> {
+    ) -> Result<bool> {
         let (mut pressed, mut again) = Default::default();
         args.IsUserInitiated(&mut pressed)?;
         args.IsRedirected(&mut again)?;
@@ -185,17 +186,21 @@ impl Open {
         }
         let goes = kind == COREWEBVIEW2_NAVIGATION_KIND_NEW_DOCUMENT;
         let place = goes && self.view().is_some_and(|(_, view)| within(&view, &to));
-        self.tale.busy.set(!place);
-        let step = kind == COREWEBVIEW2_NAVIGATION_KIND_BACK_OR_FORWARD;
-        self.tale.step.set(step);
         // WebView2 counts what the app asks for as a person's wish too.
-        if again.as_bool() || self.tale.ours.take() {
-            return Ok(());
-        }
-        if pressed.as_bool() && goes && !place {
+        let ours = again.as_bool() || self.tale.asked.borrow_mut().starts(&to);
+        let link = !ours && goes && !place;
+        if link && pressed.as_bool() {
             self.tell(Navigate, to, Default::default());
         }
-        Ok(())
+        let step = kind == COREWEBVIEW2_NAVIGATION_KIND_BACK_OR_FORWARD;
+        // A swipe, a button of the mouse and the page itself can step too.
+        let strays = link || step && !self.tale.step.get();
+        if strays && self.shown.borrow().holds {
+            return Ok(false);
+        }
+        self.tale.busy.set(!place);
+        self.tale.step.set(step);
+        Ok(true)
     }
 
     /// The page is there, and loads.
@@ -222,7 +227,7 @@ impl Open {
             args.HttpStatusCode(&mut status)?;
         }
         // The app has asked for another page since.
-        let busy = !self.tale.ours.get() && self.tale.busy.take();
+        let busy = self.tale.asked.borrow().is_empty() && self.tale.busy.take();
         self.tale.loading.set(false);
         if whole && status < 400 {
             // A place within a page is no other page.

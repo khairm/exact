@@ -3,7 +3,7 @@ pub use super::asks::{Ask, Told};
 use super::Host;
 use crate::{keys::parse_chord, Calls, Http, Rect};
 use base64::{engine::general_purpose::STANDARD, Engine as _};
-use exact_core_plan::{node_bindings, vocab::PropId, BindingKey, FRAME_EVENTS};
+use exact_core_plan::{frame_veto, node_bindings, vocab::PropId, BindingKey, FRAME_EVENTS};
 use exact_plan::NodesId;
 use exact_scene::{Kind, Target};
 use std::{collections::HashMap, sync::Arc};
@@ -40,6 +40,8 @@ pub struct Page {
     pub scripts: bool,
     /// The app listens to what a page of the web does, or takes the links of a document.
     pub listens: bool,
+    /// The app takes the links of a page of the web, which leads nowhere by itself.
+    pub holds: bool,
 }
 
 impl Page {
@@ -132,6 +134,7 @@ impl<
             let sandbox = node_bindings(plan, &node).find(|b| b.is_prop(PropId::Sandbox));
             let mut events = node.handlers.iter().map(|id| plan.handler(id).event);
             Some(Page {
+                holds: frame_veto(plan, node) == Some(true),
                 listens: events.any(|e| FRAME_EVENTS[1..].contains(&e)),
                 scripts: sandbox.and_then(|b| b.direct_text(plan)) == Some("allow-scripts"),
                 session,

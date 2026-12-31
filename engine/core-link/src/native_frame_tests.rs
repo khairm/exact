@@ -23,7 +23,7 @@ fn bundled_page_refuses_navigation_without_changing_its_sandbox() {
 }
 
 #[test]
-fn android_frames_only_veto_links_in_passive_inline_documents() {
+fn android_frames_veto_links_in_web_pages_and_passive_inline_documents() {
     let source = r#"component App
   state last = ""
   action went(e: FrameNavigation)
@@ -39,8 +39,16 @@ fn android_frames_only_veto_links_in_passive_inline_documents() {
         require_presenters(&contract::compile(src).unwrap(), Some(android_targets()[0]))
     };
     check(&passive).unwrap();
+    let web = vetoed.replace("data:text/html,Hello", "https://example.com/");
+    for sandbox in ["allow-scripts", ""] {
+        check(&web.replace("allow-scripts", sandbox)).unwrap();
+    }
     for bad in [
-        passive.replace("data:text/html,Hello", "https://example.com/"),
+        web.replace(r#"sandbox="allow-scripts""#, r#"partition="persist:work""#),
+        web.replace(
+            "preventDefault()",
+            "if e.url == last\n      preventDefault()",
+        ),
         passive.replace(r#" sandbox="""#, ""),
         passive.replace(
             "preventDefault()",
@@ -289,7 +297,13 @@ fn other_hosts_refuse_a_partition_and_message_origins_by_name() {
     let app = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     for (src, name) in [(TAB, "`partition`"), (&only, "`messageOrigins`")] {
         let plan = contract::compile(src).unwrap();
-        let web = |moves| Some(crate::reader::Web { allows: &[], moves });
+        let web = |moves| {
+            Some(crate::reader::Web {
+                allows: &[],
+                moves,
+                holds: moves,
+            })
+        };
         for (host, web) in [
             ("macOS", None),
             ("Windows", web(true)),

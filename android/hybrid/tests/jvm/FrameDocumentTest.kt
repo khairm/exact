@@ -179,6 +179,18 @@ internal object FrameDocumentTest {
         }
         check(taken().isEmpty())
         check(!reader.settings.supportMultipleWindows())
+        // A page of the web goes only where the app sends it.
+        show(declared, veto = true)
+        host.sync()
+        val held = (root.getChildAt(0) as android.widget.FrameLayout).getChildAt(0) as android.webkit.WebView
+        fun stops(url: String, pressed: Boolean = true, redirect: Boolean = false) =
+            held.webViewClient.shouldOverrideUrlLoading(held, request(url, pressed = pressed, redirect = redirect))
+        check(stops("https://example.com/b"))
+        check(taken().single() == 3 to "1\n0\nhttps://example.com/\nhttps://example.com/b\n\n\n\n$declared")
+        check(stops("https://example.com/b", pressed = false) && stops("https://example.com/", pressed = false))
+        check(!stops("https://example.com/#note") && !stops("https://www.example.com/", redirect = true))
+        command(1, url = next)
+        check(held.url == next && taken().isEmpty() && !held.settings.supportMultipleWindows())
         scene.nodes.remove(node.id)
         host.sync()
         check(canvas.previewConflictCheck()?.invoke(1) != true)

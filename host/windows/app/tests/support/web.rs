@@ -1,4 +1,4 @@
-//! The fixtures `frame`, `talk`, `pages`, `browse`, `mail` and `chapter` in the packaged program, with the WebView2
+//! The fixtures `frame`, `talk`, `pages`, `browse`, `mail`, `chapter` and `held` in the packaged program, with the WebView2
 //! of this computer. Its pages ask nothing of the network but of this test.
 use super::*;
 use std::{
@@ -319,6 +319,12 @@ fn answer(
         }
         Some("/gone") => ("404 Not Found", "<p>Nothing here".to_owned()),
         Some("/late") => ("200 OK", "<p>Page late".to_owned()),
+        Some("/moves") => (
+            "200 OK",
+            r##"<p id="page">Page moves</p><a href="/two">Same</a> <a href="/two?window" target="_blank">Window</a>
+<a href="#page">Place</a> <a href="" onclick="history.back(); return false">Back</a><script>location = "/two?script"; setTimeout(() => page.textContent = "Page stays", 500)</script>"##
+                .to_owned(),
+        ),
         _ => (members, "<p>Members only".to_owned()),
     };
     let stream = stream.get_mut();
@@ -671,6 +677,34 @@ fn seeded_a_document_with_scripts_reports_only_what_the_person_presses() -> Resu
         close(window)
     }
     packaged("chapter", check)
+}
+
+#[test]
+#[ignore = "requires a signed-in Windows session for UI Automation"]
+fn seeded_a_web_page_goes_only_where_the_app_sends_it() -> Result<()> {
+    unsafe fn check(desktop: &HSTRING, program: &Path) -> Result<()> {
+        let (port, _) = serve();
+        let window = Window::open_with(desktop, program, Some(&[(QUIET.0, &mapped(port))]))?;
+        // The quiet page beside it is one visit.
+        window.shows("Page two, visit 1");
+        window.shows("Loads 1");
+        follow(&window, "Two")?;
+        window.shows("Link 1 https://pages.test/two from https://pages.test/one");
+        // The app asks for another page first, and the script of this one tries to leave.
+        window.press("Go")?;
+        window.shows("Page stays");
+        window.shows("Loads 2");
+        follow(&window, "Back")?;
+        follow(&window, "Same")?;
+        window.shows("Link 2 https://pages.test/two from https://pages.test/moves");
+        follow(&window, "Place")?;
+        follow(&window, "Window")?;
+        window.shows("Link 3 https://pages.test/two?window from https://pages.test/moves#page");
+        window.shows("Page stays");
+        window.shows("Loads 2");
+        close(window)
+    }
+    packaged("held", check)
 }
 
 /// The window that takes the keys of the document in the `iframe` with this name. The search

@@ -238,7 +238,7 @@ internal class ExactFrameHost(
             }
             when (command.kind) {
                 1 -> {
-                    if (page.veto) return refuse("This reader keeps its document. Use openURL to open a link.")
+                    if (page.veto && page.inline) return refuse("This reader keeps its document. Use openURL to open a link.")
                     val url = command.url.trim { it <= ' ' }
                     // WebView ignores an address without a host, and finds one after any number of slashes.
                     val host = Uri.parse("http://" + url.substringAfter(':').trimStart('/', '\\')).host
@@ -455,11 +455,13 @@ private class FrameClient(
         if (FrameDocument.link(request.url.scheme)) {
             if (!request.isForMainFrame) return false
             val destination = request.url.toString()
-            if (page.veto && destination.startsWith(url)) return !destination.startsWith("$url#")
-            if (request.hasGesture() && !request.isRedirect) {
+            if (page.veto && page.inline && destination.startsWith(url)) return !destination.startsWith("$url#")
+            // WebView also asks about a redirect of what the app opened.
+            val goes = !page.inline && (request.isRedirect || FrameDocument.within(view.url, destination))
+            if (request.hasGesture() && !request.isRedirect && !(page.veto && goes)) {
                 send(FrameDocument.NAVIGATE, "", "", destination)
             }
-            if (page.veto) return true
+            if (page.veto && !goes) return true
             page.ask()
             return false
         }

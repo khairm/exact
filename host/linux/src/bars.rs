@@ -20,6 +20,8 @@ pub struct Bar {
 }
 
 const THICK: i32 = 12;
+/// With `scrollbar-width="thin"`.
+const THIN: i32 = 8;
 const SHORTEST: i32 = 28;
 
 impl Bar {
@@ -31,7 +33,8 @@ impl Bar {
 
     /// The painted part of the thumb, inside the wider part that takes a press.
     pub fn ink(&self) -> Rect {
-        self.thumb.inset([3; 4])
+        // The thickness is the shorter side, as a thumb is at least SHORTEST long.
+        self.thumb.inset([self.thumb.w.min(self.thumb.h) / 4; 4])
     }
 }
 
@@ -52,23 +55,28 @@ pub fn bars(scene: &Snapshot, s: &Scroller) -> [Option<(Axis, Bar)>; 2] {
     if item.node.flags & flag::SCROLLBARHIDDEN != 0 {
         return [None; 2];
     }
+    let thick = if item.node.flags & flag::SCROLLBARTHIN != 0 {
+        THIN
+    } else {
+        THICK
+    };
     let (p, node) = (s.port, item.node);
-    let down = s.content - node.height >= 1. && p.w > THICK * 2 && p.h > SHORTEST * 2;
-    let across = s.width - node.width >= 1. && p.h > THICK * 2 && p.w > SHORTEST * 2;
+    let down = s.content - node.height >= 1. && p.w > thick * 2 && p.h > SHORTEST * 2;
+    let across = s.width - node.width >= 1. && p.h > thick * 2 && p.w > SHORTEST * 2;
     // Leave the corner free when both are shown.
-    let corner = if down && across { THICK } else { 0 };
+    let corner = if down && across { thick } else { 0 };
     [
         across.then(|| {
-            let track = Rect::new(p.x, p.y + p.h - THICK, p.w - corner, THICK);
+            let track = Rect::new(p.x, p.y + p.h - thick, p.w - corner, thick);
             let (x, w) = thumb(track.w, node.width, s.width, s.across);
-            let thumb = Rect::new(track.x + x, track.y, w, THICK);
+            let thumb = Rect::new(track.x + x, track.y, w, thick);
             let most = s.width - node.width;
             (Axis::Across, Bar { track, thumb, most })
         }),
         down.then(|| {
-            let track = Rect::new(p.x + p.w - THICK, p.y, THICK, p.h - corner);
+            let track = Rect::new(p.x + p.w - thick, p.y, thick, p.h - corner);
             let (y, h) = thumb(track.h, node.height, s.content, s.offset);
-            let thumb = Rect::new(track.x, track.y + y, THICK, h);
+            let thumb = Rect::new(track.x, track.y + y, thick, h);
             let most = s.content - node.height;
             (Axis::Down, Bar { track, thumb, most })
         }),

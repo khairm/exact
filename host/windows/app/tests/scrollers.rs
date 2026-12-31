@@ -358,3 +358,18 @@ fn a_list_returns_to_its_place_after_a_resize() {
         }
     }
 }
+
+#[test]
+fn a_thin_scroll_bar_leaves_more_of_the_content_free() {
+    for (width, bar) in [("auto", 191..197), ("thin", 194..198), ("none", 0..0)] {
+        let display = open(&format!(
+            r##"component App:
+  view:
+    scroll width=200 height=200 scrollbar-width="{width}":
+      column width=200 height=800 background-color="#ffffff"
+"##
+        ));
+        let drawn = |x: &i32| pixel(&display, *x, 20) != 0xffffff;
+        assert!((0..200).filter(drawn).eq(bar), "{width}");
+    }
+}

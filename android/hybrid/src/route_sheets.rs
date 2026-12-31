@@ -169,6 +169,7 @@ impl DialogHostState {
     /// inert and has closed.
     pub(crate) fn add_route_rows(
         &self,
+        engine: &crate::core_engine::CoreEngine,
         snapshot: &Snapshot,
         rows: &mut Vec<DialogTailRow>,
         open: &mut Vec<u32>,
@@ -191,6 +192,7 @@ impl DialogHostState {
                 backdrop: None,
                 grabber: sheet.grabber,
                 panel_dark: crate::material::scoped_dark(snapshot, sheet.page),
+                own_corners: engine.sets_corners(sheet.page),
                 #[cfg(any(exact_route_sheets, not(exact_core_product)))]
                 root: sheet.root,
                 #[cfg(any(exact_route_sheets, not(exact_core_product)))]

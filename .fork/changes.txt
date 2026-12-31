@@ -115,3 +115,73 @@ windows-label-underline issue-16941
 windows-thin-scrollbars issue-16942
   host/linux/src/bars.rs
   host/windows/app/tests/scrollers.rs
+
+iframe-held-links fork-only
+  Cargo.lock
+  android/hybrid/app/src/main/java/exact/android/frames/ExactFrameHost.kt
+  android/hybrid/app/src/main/java/exact/android/frames/FrameDocument.kt
+  android/hybrid/tests/jvm/FrameDocumentTest.kt
+  docs/site/pages/contract-grammar.md
+  docs/site/pages/platforms/windows.md
+  engine/core-link/src/native_frame_tests.rs
+  engine/core-link/src/reader.rs
+  host/linux/api/src/frames.rs
+  host/linux/src/host/pages.rs
+  host/windows/Cargo.toml
+  host/windows/api/src/art.rs
+  host/windows/api/tests/admit/iframes.rs
+  host/windows/app/tests/fixtures/held/app.contract
+  host/windows/app/tests/fixtures/held/app.json
+  host/windows/app/tests/frames.rs
+  host/windows/app/tests/support/web.rs
+  host/windows/src/frames.rs
+  host/windows/src/win32/frames.rs
+  host/windows/src/win32/frames/told.rs
+  llp/1271.009-windows-iframe.rfc.md
+
+windows-own-slider fork-only
+  docs/site/pages/controls.md
+  docs/site/pages/interactions.md
+  host/linux/src/host.rs
+  host/windows/api/src/admit.rs
+  host/windows/app/tests/controls.rs
+  host/windows/src/tree.rs
+  host/windows/src/win32/tree.rs
+
+svg-token-named-as-role fork-only
+  svg-parse/src/color.rs
+  vector/tests/system_colors.rs
+
+tests-focus-a-box fork-only
+  contract/reference/docs/contract-grammar.md
+  engine/core-engine/src/development/mod.rs
+  session/src/test_driver_tests/controls_tests.rs
+
+dialogs-above-panels fork-only
+  host/linux/src/desktop/origin.rs
+  host/linux/src/navigation.rs
+  host/windows/app/tests/dialogs.rs
+
+windows-bare-select fork-only
+  engine/core-engine/src/publication_helpers.rs
+  engine/core-engine/src/terminal_companion.rs
+  engine/core-layout/src/modal.rs
+  host/linux/src/paint.rs
+  host/linux/src/paint/toggles.rs
+  host/windows/app/tests/controls.rs
+
+android-bare-select fork-only
+  android/hybrid/app/src/main/java/exact/android/Scene.kt
+  android/hybrid/app/src/main/java/exact/android/SelectMenuStub.kt
+  android/hybrid/app/src/main/java/exact/android/pickers/SelectMenu.kt
+  android/hybrid/src/delta/positions.rs
+  android/hybrid/src/fields.rs
+  android/hybrid/tests/jvm/SelectMenuTest.kt
+  android/hybrid/tests/select_picker.rs
+  android/hybrid/tests/wire/mod.rs
+  engine/core-engine/src/publication_helpers.rs
+  engine/core-engine/src/terminal_companion.rs
+  engine/core-layout/src/modal.rs
+  host/linux/src/paint.rs
+  host/linux/src/paint/toggles.rs
+  host/windows/app/tests/controls.rs

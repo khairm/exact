@@ -185,3 +185,23 @@ android-bare-select fork-only
   host/linux/src/paint.rs
   host/linux/src/paint/toggles.rs
   host/windows/app/tests/controls.rs
+
+format-earlier-repairs fork-only
+  android/hybrid/src/delta/wire.rs
+  host/windows/src/labels.rs
+
+android-back-on-first-page fork-only
+  android/hybrid/src/flight.rs
+  android/hybrid/src/lib.rs
+  android/hybrid/tests/predictive_back/main.rs
+  engine/core-engine/src/input/back_guard.rs
+  engine/core-engine/src/input/wheel.rs
+  engine/core-engine/src/lib.rs
+  engine/core-engine/src/routing.rs
+
+android-frame-scheme fork-only
+  android/hybrid/app/src/main/java/exact/android/frames/ExactFrameHost.kt
+  android/hybrid/tests/jvm/FrameFitTest.java
+  android/hybrid/tests/jvm/nv_stubs/android/content/res/Resources.java
+  android/hybrid/tests/jvm/nv_stubs/android/view/ContextThemeWrapper.java
+  android/hybrid/tests/jvm/nv_stubs/android/view/View.java

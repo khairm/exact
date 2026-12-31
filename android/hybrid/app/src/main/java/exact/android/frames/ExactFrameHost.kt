@@ -199,6 +199,8 @@ internal class ExactFrameHost(
                 setSupportMultipleWindows(!page.veto && (page.partition.isEmpty() || page.opens))
                 domStorageEnabled = page.partition.isNotEmpty()
                 javaScriptEnabled = page.scripts
+                builtInZoomControls = page.zooms
+                displayZoomControls = false
             }
             web.webViewClient = client
             web.webChromeClient = object : WebChromeClient() {

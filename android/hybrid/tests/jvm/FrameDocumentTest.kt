@@ -14,7 +14,7 @@ internal object FrameDocumentTest {
             val source = declared.toByteArray()
             val frame = java.nio.ByteBuffer.allocate(22 + source.size).order(java.nio.ByteOrder.LITTLE_ENDIAN)
             frame.putInt(0x46575845).putInt(3).put(if (veto) 100 else 63).putInt(source.size).put(source)
-            if (veto) frame.putInt(0).putInt(0).put(2)
+            if (veto) frame.putInt(0).putInt(0).put(6)
             frame.flip()
             host(frame)
         }
@@ -30,7 +30,7 @@ internal object FrameDocumentTest {
         val mount = root.getChildAt(0) as android.widget.FrameLayout
         check(mount.pivotX == node.width / 2 - 20 && mount.pivotY == node.height / 2 - 10)
         val web = mount.getChildAt(0) as android.webkit.WebView
-        check(web.settings.javaScriptEnabled && web.url == "https://example.com/")
+        check(!web.settings.builtInZoomControls && web.settings.javaScriptEnabled && web.url == "https://example.com/")
         val client = web.webViewClient
         fun line(event: Int, bits: Int, url: String, rest: String = "\n\n\n") = 3 to "$event\n$bits\n$url\n$rest\n$declared"
         fun load(url: String, bits: Int) {
@@ -161,6 +161,7 @@ internal object FrameDocumentTest {
         show(message, veto = true)
         host.sync()
         val reader = (root.getChildAt(0) as android.widget.FrameLayout).getChildAt(0) as android.webkit.WebView
+        check(reader.settings.builtInZoomControls)
         val gate = reader.webViewClient
         val address = reader.url!!
         check(gate.shouldOverrideUrlLoading(reader, request(next)))

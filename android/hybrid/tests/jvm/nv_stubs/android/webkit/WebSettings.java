@@ -13,6 +13,10 @@ public class WebSettings {
     private boolean windows;
     public void setSupportMultipleWindows(boolean value) { windows = value; }
     public boolean supportMultipleWindows() { return windows; }
+    private boolean zooms;
+    public void setBuiltInZoomControls(boolean value) { zooms = value; }
+    public boolean getBuiltInZoomControls() { return zooms; }
+    public void setDisplayZoomControls(boolean value) { if (value) throw new AssertionError(); }
     private boolean storage;
     public void setDomStorageEnabled(boolean value) { storage = value; }
     public boolean getDomStorageEnabled() { return storage; }

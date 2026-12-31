@@ -116,6 +116,15 @@ impl SliderValue {
     }
 }
 
+/// The value that a slider of the app's own has for a screen reader.
+#[derive(Default)]
+pub struct OwnSlider {
+    /// The value, the least and the most.
+    pub range: Option<[f64; 3]>,
+    pub text: Option<String>,
+    pub disabled: bool,
+}
+
 /// What a press asks another application to open.
 #[cfg(feature = "web-links")]
 pub enum Launch<'a> {
@@ -712,6 +721,28 @@ impl<
     #[cfg(feature = "places")]
     pub fn show_node(&mut self, node: u32) {
         self.reveal(node);
+    }
+
+    /// What the app says of a slider that it builds from a box.
+    pub fn own_slider(&self, node: u32) -> Option<OwnSlider> {
+        use exact_core_plan::vocab::PropId;
+        if self.kind(node) != Some(Kind::Box) {
+            return None;
+        }
+        let said = self.engine.carried(node);
+        let text = |prop: PropId| {
+            let found = said.iter().find(|(id, _)| *id == prop as u16);
+            found.map(|(_, text)| text.trim()).filter(|t| !t.is_empty())
+        };
+        let number = |prop| text(prop)?.parse().ok().filter(|n: &f64| n.is_finite());
+        let min = number(PropId::AccessibilityValueMin).unwrap_or(0.);
+        let max = number(PropId::AccessibilityValueMax).unwrap_or(100.);
+        let value = number(PropId::AccessibilityValueNow).filter(|_| min < max);
+        Some(OwnSlider {
+            range: value.map(|value| [value.clamp(min, max), min, max]),
+            text: text(PropId::AccessibilityValueText).map(str::to_owned),
+            disabled: text(PropId::AccessibilityDisabled) == Some("true"),
+        })
     }
 
     /// Whether a person can use this element now.

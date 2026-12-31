@@ -395,6 +395,9 @@ impl IRawElementProviderSimple_Impl for Node_Impl {
             (UIA_ValuePatternId, Kind::Field { secure: false } | Kind::Choice) => {
                 self.pattern::<IValueProvider>()
             }
+            (UIA_ValuePatternId, Kind::Slider) if self.read(|e, _| e.value.is_some())? => {
+                self.pattern::<IValueProvider>()
+            }
             (UIA_RangeValuePatternId, _) if ranged => self.pattern::<IRangeValueProvider>(),
             (UIA_ScrollPatternId, _) if self.read(|e, _| e.scroll.is_some())? => {
                 self.pattern::<IScrollProvider>()
@@ -755,6 +758,9 @@ impl IExpandCollapseProvider_Impl for Node_Impl {
 
 impl IValueProvider_Impl for Node_Impl {
     fn SetValue(&self, text: &PCWSTR) -> Result<()> {
+        if self.read(|e, _| e.kind == Kind::Slider)? {
+            return Err(code(UIA_E_INVALIDOPERATION));
+        }
         // SAFETY: UI Automation passes a terminated string or null.
         let text = match text.is_null() {
             true => String::new(),
@@ -777,7 +783,7 @@ impl IValueProvider_Impl for Node_Impl {
 
 impl IRangeValueProvider_Impl for Node_Impl {
     fn SetValue(&self, value: f64) -> Result<()> {
-        match self.read(|e, _| (e.kind, e.range))? {
+        match self.read(|e, _| (e.kind, e.range.filter(|_| !e.read_only)))? {
             (Kind::Slider, Some([_, min, max, ..])) if (min..=max).contains(&value) => {
                 self.act(Action::Slide(value))
             }
@@ -791,7 +797,7 @@ impl IRangeValueProvider_Impl for Node_Impl {
     }
 
     fn IsReadOnly(&self) -> Result<BOOL> {
-        self.read(|e, _| (!e.enabled || e.kind != Kind::Slider).into())
+        self.read(|e, _| (!e.enabled || e.read_only || e.kind != Kind::Slider).into())
     }
 
     fn Maximum(&self) -> Result<f64> {

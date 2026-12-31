@@ -164,6 +164,18 @@ const FIELD: &[PropId] = {
     ]
 };
 
+/// What a screen reader learns of a box with `role="slider"`.
+const OWN_SLIDER: &[PropId] = {
+    use PropId::*;
+    &[
+        AccessibilityValueNow,
+        AccessibilityValueMin,
+        AccessibilityValueMax,
+        AccessibilityValueText,
+        AccessibilityDisabled,
+    ]
+};
+
 const NODES: &[NodeType] = {
     use NodeType::*;
     &[
@@ -609,6 +621,16 @@ impl Report<'_> {
                         "Use auto, none, pan-x or pan-y as a literal touch-action on a canvas.";
                     self.refuse(why.into(), Some(site));
                 }
+                continue;
+            }
+            // Windows sends a finger as the mouse, which scrolls nothing.
+            if hears(POINTER) && binding.is_style(StyleId::TouchAction) {
+                continue;
+            }
+            if kind == NodeType::View
+                && literal(self.plan, node, PropId::AccessibilityRole) == Some("slider")
+                && OWN_SLIDER.iter().any(|&prop| binding.is_prop(prop))
+            {
                 continue;
             }
             if binding.kind == BindingKind::Style && binding.id == StyleId::Fit as u16 {

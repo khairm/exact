@@ -63,6 +63,14 @@ final class StickyTest {
         test.barAt(430, -20);
         if (!StickyKt.holdsSticky(test.scene, test.section)) throw new AssertionError("a recording holds the bar");
 
+        // A dialog around the bar has no scroller of its own.
+        test.section.setFlags(FLAG_DIALOG_ROOT);
+        StickyKt.placeSticky(test.scene);
+        if (StickyKt.getStuckY(test.bar) != 0 || StickyKt.holdsSticky(test.scene, test.section)) {
+            throw new AssertionError("the bar of a dialog follows the page");
+        }
+        test.section.setFlags(0);
+
         // Seeded: a box that is not sticky scrolls away.
         StickyKt.readSticky(test.scene, test.bar, 0);
         StickyKt.placeSticky(test.scene);

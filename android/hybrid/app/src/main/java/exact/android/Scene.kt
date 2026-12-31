@@ -786,7 +786,10 @@ class SceneState : SlotOwner() {
                 node.clipW = buf.float
                 node.clipH = buf.float
                 if (SCROLL_CLIP) node.readScrollClip(clip, buf)
-                if (STICKY) readSticky(node, clip)
+                if (STICKY && readSticky(node, clip)) {
+                    if (trackAx) axTopologyChanged = true
+                    if (EXACT_NATIVE_VIEWS_ENABLED && trackNativeViews) nvLayoutTouched = true
+                }
             }
 
             if ((mask and MASK_SCROLL) != 0) {

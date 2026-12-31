@@ -20,13 +20,13 @@ internal class StickyBoxes {
     val around = HashSet<Int>()
 }
 
-/** Bit 2 of the byte before a node's clip marks a sticky box. */
-internal fun SceneState.readSticky(node: SceneNode, clip: Int) {
+/** Bit 2 of the byte before a node's clip marks a sticky box. Returns whether that changed. */
+internal fun SceneState.readSticky(node: SceneNode, clip: Int): Boolean =
     if (clip and 4 != 0) sticky.ids.add(node.id) else removeSticky(node)
-}
 
-internal fun SceneState.removeSticky(node: SceneNode) {
-    if (sticky.ids.remove(node.id)) node.stuck = null
+internal fun SceneState.removeSticky(node: SceneNode): Boolean {
+    node.stuck = null
+    return sticky.ids.remove(node.id)
 }
 
 /** Finds the scrollers again after a change of the scene. */
@@ -39,9 +39,13 @@ internal fun SceneState.placeSticky() {
         var port = parent
         var top = node.y
         while (port != null && !port.isScrollable) {
-            sticky.around.add(port.id)
             top += port.y
-            port = nodes[port.parentId]
+            port = if (port.isDialogRoot) null else nodes[port.parentId]
+        }
+        var box = parent
+        while (port != null && box != null && box !== port) {
+            sticky.around.add(box.id)
+            box = nodes[box.parentId]
         }
         node.stuck = port?.let {
             val end = if (it === parent) it.contentHeight else parent!!.height

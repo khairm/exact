@@ -5,7 +5,11 @@ use crate::{
 };
 use exact_core_engine::FrameCommand::{Clear, Navigate, Reload, Reply, Stop, Traverse};
 use exact_core_engine::HostCommand::Frame;
-use exact_core_plan::{node_bindings, vocab::PropId, BindingKey, FRAME_EVENTS};
+use exact_core_plan::{
+    node_bindings,
+    vocab::{PropId, StyleId},
+    BindingKey, FRAME_EVENTS,
+};
 use exact_scene::{Target, WebViewSource};
 
 impl Session {
@@ -43,7 +47,13 @@ impl Session {
             let origins = text(PropId::MessageOrigins);
             let scripts = partition.is_some() || text(PropId::Sandbox) == Some("allow-scripts");
             let veto = exact_core_plan::frame_veto(plan, node) == Some(true);
-            let extended = partition.is_some() || origins.is_some() || veto;
+            let zooms = node_bindings(plan, &node)
+                .filter(|b| b.is_style(StyleId::TouchAction))
+                .any(|b| {
+                    (b.direct_text(plan))
+                        .is_some_and(|t| t == "manipulation" || t.ends_with("pinch-zoom"))
+                });
+            let extended = partition.is_some() || origins.is_some() || veto || zooms;
             buf.extend_from_slice(b"EXWF");
             push_u32(buf, id);
             let fits = exact_core_plan::presentation::fits_document(plan, &node);
@@ -60,7 +70,7 @@ impl Session {
                 push_str(buf, partition.unwrap_or_default());
                 push_str(buf, origins.unwrap_or_default());
                 let opens = exact_core_plan::handles(plan, &node, exact_plan::EventKind::Newwindow);
-                buf.push(u8::from(opens) | u8::from(veto) << 1);
+                buf.push(u8::from(opens) | u8::from(veto) << 1 | u8::from(zooms) << 2);
             }
         }
         self.host_commands.retain(|command| {

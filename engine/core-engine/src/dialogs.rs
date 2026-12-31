@@ -436,6 +436,20 @@ impl<const DATA: bool, const EDITS: bool, const ROUTES: bool, const SELECT: u32>
         self.window.in_flight_host_commands.is_some() || self.has_in_flight_dialog_commands()
     }
 
+    /// Whether `node` has a `border-radius` of its own, which can be zero.
+    #[cfg(exact_dialogs)]
+    pub fn sets_corners(&self, node: u32) -> bool {
+        use exact_core_plan::{node_bindings, BindingKey as _};
+        self.mounted_node(node).is_some_and(|(session, slot)| {
+            let site = self.view.sites.site(session.core(), slot);
+            site.is_some_and(|(_, site)| {
+                let declaration = self.plan.node(exact_plan::NodesId(site.declaration));
+                node_bindings(&self.plan, &declaration)
+                    .any(|b| b.is_style(exact_schema::StyleId::BorderRadiusTopLeft))
+            })
+        })
+    }
+
     /// A close followed by a reopen can leave both the final stack and mount unchanged.
     #[cfg(all(exact_canvas_pans, exact_dialogs))]
     pub fn interrupt_dialog_pan(&mut self) {

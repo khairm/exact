@@ -221,7 +221,7 @@ internal fun decodeDialogTail(
         val presentation = buf.get().toInt()
         val panel = buf.get().toInt() and 0xFF
         val grabber = panel and 3
-        val panelDark = when (if (FULL_SIZE_SHEETS) panel ushr 2 and 3 else panel ushr 2) {
+        val panelDark = when (panel ushr 2 and 3) {
             0 -> null
             1 -> false
             2 -> true
@@ -281,6 +281,7 @@ internal fun decodeDialogTail(
                 actions = actions,
             ).also {
                 it.panelDark = panelDark
+                it.ownCorners = panel and 32 != 0
                 it.reopened = commanded == 2
                 if (POPOVER_ANCHORS) it.place = place
                 if (DIALOG_BACKDROPS) it.backdrop = backdrop

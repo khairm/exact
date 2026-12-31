@@ -85,6 +85,19 @@ fn an_open_dialog_carries_its_backdrop_in_the_scheme_that_it_shows() {
     }
 }
 
+#[test]
+fn a_dialog_says_whether_its_author_set_the_corners() {
+    for (dialog, own) in [
+        ("", false),
+        ("border-radius=0", true),
+        ("border-radius=12", true),
+    ] {
+        let (_, scene, _) = app(dialog, "");
+        let tail = scene.dialogs.unwrap();
+        assert_eq!(tail.dialogs[0].own_corners, own, "{dialog}");
+    }
+}
+
 #[cfg(exact_scene_admission)]
 #[test]
 fn the_panel_keeps_its_scheme_without_a_backdrop() {

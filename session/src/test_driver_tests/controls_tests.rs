@@ -1338,3 +1338,27 @@ test "non-page"
         );
     }
 }
+
+#[test]
+fn a_tap_gives_the_focus_to_a_box_that_hears_keys() {
+    let out = run_inline(
+        r#"component App
+  state level = 10
+  action turn(key: string)
+    level = key == "ArrowRight" ? level + 1 : level - 1
+  view
+    main
+      view role="slider" tabindex=0 aria-label="Level" width=200 height=44 keydown=turn testId="rail"
+      view aria-label="Still" width=200 height=44 keydown=turn testId="still"
+      text `${level}` testId="level"
+
+test "arrows"
+  tap "rail"
+  type "rail" key "ArrowRight"
+  expect text "level" == "11"
+test "without tabindex"
+  tap "still" expect refusal
+"#,
+    );
+    assert_eq!(out.text, "2 tests, 0 failed", "{:?}", out.findings);
+}

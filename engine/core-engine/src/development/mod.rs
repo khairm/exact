@@ -845,6 +845,11 @@ impl<const DATA: bool, const EDITS: bool, const ROUTES: bool, const SELECT: u32>
         match (kind, control) {
             (Input, _) if authored && root && listens(Navigate) => Navigate,
             (Press, Some(Kind::Field)) if authored => Focus,
+            (Press, Some(Kind::Box | Kind::Canvas))
+                if authored && listens(EventKind::Key) && self.focus_mount(id).is_some() =>
+            {
+                Focus
+            }
             (Press, Some(Kind::Checkbox | Kind::Switch | Kind::Radio)) if self.hostless_input() => {
                 self.edit_kind(id).unwrap_or(kind)
             }

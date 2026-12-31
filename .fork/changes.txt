@@ -223,3 +223,18 @@ android-frame-revives fork-only
   android/hybrid/tests/jvm/FrameDocumentTest.kt
   android/hybrid/tests/jvm/nv_stubs/android/webkit/WebSettings.java
   docs/site/pages/contract-grammar.md
+
+android-popup-process-ends fork-only
+  android/hybrid/app/src/main/java/exact/android/frames/ExactFrameHost.kt
+  android/hybrid/app/src/main/java/exact/android/frames/tabs/FrameTabs.kt
+  android/hybrid/tests/jvm/FrameTabsTest.kt
+
+android-frame-zoom-fits fork-only
+  android/hybrid/src/frames.rs
+  android/hybrid/src/window/boot_frame_tests.rs
+  docs/site/pages/contract-grammar.md
+
+android-frame-reload-revives fork-only
+  android/hybrid/app/src/main/java/exact/android/frames/ExactFrameHost.kt
+  android/hybrid/tests/jvm/FrameDocumentTest.kt
+  docs/site/pages/contract-grammar.md

@@ -277,6 +277,7 @@ public final class GestureHandoffTest {
         ExitMotionTest.run();
         SlidingPagesTest.run();
         ScrollClipTest.run();
+        StickyTest.run();
         ScrollZoomTest.run();
         KeySurfaceTest.run();
         PhotoTimingTest.run();

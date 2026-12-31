@@ -205,6 +205,7 @@ const FLAGS: &[(&str, Predicate)] = &[
     ("--has-snap-changes", features::snap_changes),
     ("--has-source-pictures", exact_plan::Plan::has_pictures),
     ("--has-status-bar-style", link::plan_uses_status_bar_style),
+    ("--has-sticky", features::sticky_boxes),
     ("--has-swipe-rows", features::swipes::has_delete_rows),
     (
         "--has-swipe-toggles",

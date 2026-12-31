@@ -279,6 +279,42 @@ fn a_scroll_tells_the_canvas_how_far_past_its_edges_to_draw() {
     }
 }
 
+#[cfg(exact_android_canvas)]
+#[test]
+fn a_sticky_box_reaches_the_canvas_and_can_let_go() {
+    let plan = compile_plan(
+        r#"component App:
+  state held = true
+  action turn:
+    held = !held
+  view:
+    scroll height=120:
+      button "Turn" press=turn testId="turn"
+      row position="sticky" top=0 height=30 testId="bar"
+      row position=(held ? "sticky" : "static") top=0 height=30 testId="choice"
+      row position="sticky" height=30 testId="loose"
+      view height=600
+"#,
+    );
+    let viewport = Viewport {
+        width: 390.,
+        height: 844.,
+        font: 16.,
+    };
+    let mut session =
+        Session::boot(&plan, 1, viewport, SafeAreaInsets::default(), FixedMeasure).unwrap();
+    let mut mirror = wire::Mirror::default();
+    mirror.apply(&session.take_and_acknowledge_delta().unwrap());
+    for (step, held) in [true, false, true].into_iter().enumerate() {
+        let sticky = |id| mirror.nodes[&mirror.by_test_id(id).unwrap()].sticky;
+        assert_eq!(["bar", "choice", "loose"].map(sticky), [true, held, false]);
+        let turn = mirror.by_test_id("turn").unwrap();
+        let generation = mirror.nodes[&turn].generation;
+        assert!(session.press(mirror.revision, turn, generation, step as u64 + 1));
+        mirror.apply(&session.take_and_acknowledge_delta().unwrap());
+    }
+}
+
 #[cfg(exact_typography)]
 #[test]
 fn a_line_cut_in_its_middle_reaches_the_canvas() {

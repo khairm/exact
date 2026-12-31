@@ -769,6 +769,7 @@ class ExactCanvasView(
             (scene.scrollAncestors.isEmpty() || !scene.scrollAncestors.contains(node.id)) &&
             (scene.gestureAncestors.isEmpty() || !scene.gestureAncestors.contains(node.id)) &&
             !scene.isOverflowAncestor(node.id) &&
+            !(STICKY && scene.holdsSticky(node)) &&
             !(EXACT_BACKDROP_BLUR_ENABLED && scene.backdrops.blocksCache(node.id)) &&
             (!BOX_SHADOWS || !scene.shadowBranch(node)) &&
             (!PRESS_FEEDBACK || press?.repaints(node) != true) &&

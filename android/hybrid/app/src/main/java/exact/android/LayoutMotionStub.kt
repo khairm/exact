@@ -8,7 +8,7 @@ internal const val LAYOUT_MOTION = false
 
 internal val SceneNode.animatingLayout get() = false
 internal val SceneNode.shownX get() = x
-internal val SceneNode.shownY get() = y
+internal val SceneNode.shownY get() = y + stuckY
 internal val SceneNode.shownWidth get() = width
 internal val SceneNode.shownHeight get() = height
 internal inline val SceneNode.shownClipW get() = clipW

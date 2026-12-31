@@ -101,6 +101,7 @@ pub(super) fn check(android: &Path, compile_only: &str) {
         "SpinbuttonStubKt.class",
         "StateWordsStubKt.class",
         "StatusBarStubKt.class",
+        "StickyStubKt.class",
         "TextDecorationStubKt.class",
         "TextGroupsStubKt.class",
         "TextLanguageStubKt.class",

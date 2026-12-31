@@ -91,6 +91,8 @@ public class View {
     public Object getTag() { return tag; }
     public void setTag(Object value) { tag = value; }
     public Context getContext() { return context; }
+    public int configurationsForTest;
+    public void dispatchConfigurationChanged(android.content.res.Configuration next) { configurationsForTest++; }
     public android.content.res.Resources getResources() { return context != null ? context.getResources() : null; }
     public ViewParent getParent() { return parent; }
     public WindowInsetsController insetsControllerForTest;

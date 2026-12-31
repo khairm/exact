@@ -155,8 +155,11 @@ internal object FrameDocumentTest {
         val gone = platform(android.webkit.RenderProcessGoneDetail::class.java)
         check(inline.webViewClient.onRenderProcessGone(inline, gone) && root.childCount == 1)
         check(taken().single().second.contains("\ncrashed\nthe page's renderer ended\n"))
+        command(3)
+        check(root.childCount == 1)
         command(1, url = next)
-        check(inline.url == null && taken().isEmpty())
+        val revived = (root.getChildAt(0) as android.widget.FrameLayout).getChildAt(0) as android.webkit.WebView
+        check(inline.url == null && revived.url == next && taken().isEmpty())
         val message = "data:text/html,Message"
         show(message, veto = true)
         host.sync()

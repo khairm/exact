@@ -136,6 +136,10 @@ internal class ExactFrameHost(
         }
         for ((id, page) in pages) {
             val node = scene.nodes[id] ?: continue
+            // An address that the app asks for after the page's process has ended starts another one.
+            if (mounts[id]?.page?.gone == true && commands.any { it.id == id && it.kind == 1 }) {
+                mounts[id] = Mount(node, page.copy())
+            }
             val mount = mounts[id] ?: Mount(node, page).also {
                 mounts[id] = it
                 it.open()

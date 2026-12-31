@@ -16,4 +16,5 @@ public class Resources {
 
     private final DisplayMetrics metrics = new DisplayMetrics();
     public DisplayMetrics getDisplayMetrics() { return metrics; }
+    public Configuration getConfiguration() { return null; }
 }

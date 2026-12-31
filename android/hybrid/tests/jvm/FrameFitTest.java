@@ -1,5 +1,6 @@
 package exact.android;
 
+import android.view.ContextThemeWrapper;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -164,11 +165,24 @@ final class FrameFitTest {
         list.setContentHeight(content);
     }
 
+    /** The page takes its scheme from the theme of its context. */
+    private void expectScheme(boolean dark, int changes) {
+        canvas.setDarkMode(dark);
+        layout();
+        int theme = dark ? android.R.style.Theme_DeviceDefault : android.R.style.Theme_DeviceDefault_Light;
+        check(((ContextThemeWrapper) web().getContext()).themeForTest == theme, "the theme of the frame, dark " + dark);
+        check(web().configurationsForTest == changes, "the page hears of each change once");
+    }
+
     void run() {
         show(128); // The first inner size matches the 1 px mount.
         node.setWidth(220);
         node.setHeight(150);
         layout();
+        expectScheme(false, 0);
+        expectScheme(true, 1);
+        expectScheme(true, 1);
+        expectScheme(false, 2);
         var web = web();
         web.documentForTest = 960;
         layout();

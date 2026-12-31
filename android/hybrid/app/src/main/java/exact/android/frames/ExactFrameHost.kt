@@ -6,6 +6,7 @@ import android.graphics.Rect
 import android.net.Uri
 import android.os.Message
 import android.util.Log
+import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -77,6 +78,9 @@ internal inline fun SceneState.projectFrame(
     }
 }
 
+private fun frameTheme(dark: Boolean) =
+    if (dark) android.R.style.Theme_DeviceDefault else android.R.style.Theme_DeviceDefault_Light
+
 internal class ExactFrameHost(
     private val root: FrameLayout,
     private val scene: SceneState,
@@ -141,6 +145,7 @@ internal class ExactFrameHost(
                 it.open()
             }
             if (mount.page.gone) continue
+            mount.scheme()
             val p = scene.projectFrame(
                 node, canvas.hiddenReorderRowId(), canvas.height / canvas.density, canvas.density, canvas::gestureTransform,
             ) { w, h -> mount.resize(node, w, h) }
@@ -160,7 +165,11 @@ internal class ExactFrameHost(
             private set
         private val radii = FloatArray(8) { Float.NaN }
         private val next = FloatArray(8)
-        val web = WebView(context)
+        private var dark = canvas.isDarkMode
+
+        // WebView takes the scheme of its pages from the theme of its context.
+        private val themed = ContextThemeWrapper(context, frameTheme(dark))
+        val web = WebView(themed)
 
         // The profile goes first: WebView takes none once it is in use.
         private val refusal = prepareTab(web, page, ::hear)
@@ -341,6 +350,13 @@ internal class ExactFrameHost(
             replies[number] = reply
             val message = "$idAtMount.$number\n$origin\n${page.source}\n$text"
             report(scene.revision, idAtMount, target.generation, 22, message)
+        }
+
+        fun scheme() {
+            if (dark == canvas.isDarkMode) return
+            dark = canvas.isDarkMode
+            themed.setTheme(frameTheme(dark))
+            web.dispatchConfigurationChanged(resources.configuration)
         }
 
         fun pause() {

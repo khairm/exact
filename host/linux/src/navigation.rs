@@ -1,5 +1,5 @@
 //! Visibility of the applied scene. A newer router value can be waiting on the frame clock.
-use crate::paint::Palette;
+use crate::paint::{open_dialogs, Palette};
 use exact_core_engine::TerminalCompanion;
 use exact_scene::{fixed::Fixed, PaintOrder, Snapshot};
 use std::collections::BTreeSet;
@@ -137,8 +137,13 @@ impl Navigation {
             for &child in &parent.children {
                 // A fixed box in a lower sibling can still be above the panel.
                 let holds_fixed = |f: &Fixed| f.node == child || f.path.contains(&child);
+                // An open dialog is above every `z-index`.
+                let holds_dialog = |dialog| {
+                    std::iter::successors(Some(dialog), |&n| scene.parent(n)).any(|n| n == child)
+                };
                 if scene.row::<PaintOrder>(child).map_or(0, |(p, _)| p.rank) < order.rank
                     && !result.fixed.iter().any(holds_fixed)
+                    && !open_dialogs(companion).any(holds_dialog)
                 {
                     result.hidden.insert(child);
                 }

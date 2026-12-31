@@ -837,6 +837,9 @@ impl Display {
                 let open = engine.engine().open_modals();
                 if self.companion.open_modals != open {
                     self.companion.open_modals = open;
+                    let nav = Navigation::read(&self.scene, &self.companion, Default::default());
+                    let last = std::mem::replace(&mut self.nav, nav);
+                    (self.nav.visit, self.nav.back) = (last.visit, last.back);
                     self.dirty = true;
                 }
                 self.dirty |= crate::host::Media::follow(&mut self.media, engine.engine())?;

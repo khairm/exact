@@ -1,10 +1,12 @@
 package exact.android
 
+import android.net.Uri
 import android.os.Message
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.ProfileStore
 import androidx.webkit.WebMessageCompat
 import androidx.webkit.WebViewCompat
@@ -35,7 +37,8 @@ internal fun prepareTab(
     }
     if (page.origins.isNotEmpty()) {
         val origins = page.origins.trim().split(Regex("\\s+")).toSet()
-        WebViewCompat.addWebMessageListener(web, "exactPage", origins) { _, message, origin, main, reply ->
+        WebViewCompat.addWebMessageListener(web, "exactPage", origins) {
+            _: WebView, message: WebMessageCompat, origin: Uri, main: Boolean, reply: JavaScriptReplyProxy ->
             val text = if (main && message.type == WebMessageCompat.TYPE_STRING) message.data else null
             if (text != null) hear(text, origin.toString(), reply::postMessage)
         }

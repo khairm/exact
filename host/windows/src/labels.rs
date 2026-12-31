@@ -622,6 +622,12 @@ impl Labels {
                 }
             })?;
         }
+        // `GetOverhangMetrics` leaves out the lines that the renderer draws. An underline is less
+        // than an em below the glyphs and as wide as their advances.
+        let line = match &nested {
+            Some(runs) => runs.spans.iter().map(|s| s.face.underlined()).fold(0., f32::max),
+            None => face.underlined(),
+        };
         // The brush of a run holds its own opacity.
         let mixed = !inks.is_empty();
         if hidden || !mixed && label.ink & 255 == 0 {
@@ -632,9 +638,9 @@ impl Labels {
             let edge = |v: f32| -(v.ceil() as i32) - 2;
             let ink = rect.inset([
                 edge(edges.top * sy + above),
-                edge((edges.right - spare) * sx),
-                edge(edges.bottom * sy - above),
-                edge(edges.left * sx),
+                edge((edges.right - spare + line) * sx),
+                edge((edges.bottom + line) * sy - above),
+                edge((edges.left + line) * sx),
             ]);
             let whole = ink.intersect(Rect {
                 x: 0,

@@ -92,6 +92,15 @@ impl Face {
         }
     }
 
+    /// The em of a run with an underline, or zero.
+    pub fn underlined(&self) -> f32 {
+        if self.decoration & 1 != 0 {
+            self.size
+        } else {
+            0.
+        }
+    }
+
     /// Set what `base` does not already give the whole layout.
     unsafe fn apply(
         &self,

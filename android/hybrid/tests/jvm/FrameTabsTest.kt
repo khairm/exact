@@ -112,6 +112,11 @@ internal object FrameTabsTest {
         val mail = ask()!!
         go(mail, "mailto:a@example.com")
         check(taken().isEmpty() && mail.field("destroyedForTest") == true)
+        // The process of a window can end before the window goes anywhere.
+        val ended = ask()!!
+        val detail = android.webkit.RenderProcessGoneDetail::class.java.getConstructor().newInstance()
+        check(ended.webViewClient.onRenderProcessGone(ended, detail))
+        check(taken().isEmpty() && ended.field("destroyedForTest") == true)
         // A page can open an empty window and give it the address later.
         val later = ask()!!
         go(later, "about:blank")
@@ -124,6 +129,10 @@ internal object FrameTabsTest {
         check(idle.field("destroyedForTest") == true && next.field("destroyedForTest") == false)
         show("home", "")
         check(next.field("destroyedForTest") == true)
+        // One process can hold both, and the end of the window can come after its tab has gone.
+        next.javaClass.getField("destroyedForTest").set(next, false)
+        next.webViewClient.onRenderProcessGone(next, detail)
+        check(next.field("destroyedForTest") == false)
 
         // A WebView without a feature loads nothing, now or on command, and says why for each page asked for.
         for ((feature, partition, origins) in listOf(

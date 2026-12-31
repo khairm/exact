@@ -238,3 +238,6 @@ android-frame-reload-revives fork-only
   android/hybrid/app/src/main/java/exact/android/frames/ExactFrameHost.kt
   android/hybrid/tests/jvm/FrameDocumentTest.kt
   docs/site/pages/contract-grammar.md
+
+android-tab-types fork-only
+  android/hybrid/app/src/main/java/exact/android/frames/tabs/FrameTabs.kt

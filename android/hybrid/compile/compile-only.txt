@@ -142,6 +142,7 @@ SoundsStubKt.class
 SpinbuttonStubKt.class
 StateWordsStubKt.class
 StatusBarStubKt.class
+StickyStubKt.class
 SurfaceKeyboardStubKt.class
 SwipeRowsStubKt.class
 TapPositionsStubKt.class

@@ -8,7 +8,7 @@ internal const val LAYOUT_MOTION = true
 
 internal val SceneNode.animatingLayout get() = layoutSample != null
 internal val SceneNode.shownX get() = layoutSample?.get(0)?.toFloat() ?: x
-internal val SceneNode.shownY get() = layoutSample?.get(1)?.toFloat() ?: y
+internal val SceneNode.shownY get() = (layoutSample?.get(1)?.toFloat() ?: y) + stuckY
 internal val SceneNode.shownWidth get() = layoutSample?.get(2)?.toFloat()?.coerceAtLeast(0f) ?: width
 internal val SceneNode.shownHeight get() = layoutSample?.get(3)?.toFloat()?.coerceAtLeast(0f) ?: height
 

@@ -54,6 +54,7 @@ internal fun SceneState.applyPositionsDelta(
             }
         }
     }
+    if (STICKY && movedAny) placeSticky()
     if (trackNv && movedAny) nativeViewLayoutSeq++
     if (SHARED_ELEMENTS) shared.prune(this)
     if (MOTION_TRANSACTION) readStill(buf)

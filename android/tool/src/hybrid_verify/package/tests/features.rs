@@ -499,6 +499,20 @@ fn a_scroll_clip_margin_selects_its_scene_row_and_the_canvas_that_reads_it() {
 }
 
 #[test]
+fn a_sticky_box_selects_the_canvas_that_holds_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = crate::workspace().unwrap().join(android::KOTLIN);
+    for (position, selected) in [("sticky", true), ("relative", false)] {
+        let body = format!("text \"Bar\" position=\"{position}\" top=0");
+        let features = Features::for_plan(&hello_plan(dir.path(), &body));
+        let sources = features.kotlin_sources(&root, dir.path()).unwrap();
+        let has = |name: &str| sources.iter().any(|p| p.ends_with(name));
+        assert_eq!(has("scroll/Sticky.kt"), selected, "{position}");
+        assert_eq!(has("StickyStub.kt"), !selected, "{position}");
+    }
+}
+
+#[test]
 fn a_line_colour_selects_its_scene_row_and_its_painter() {
     let dir = tempfile::tempdir().unwrap();
     let root = crate::workspace().unwrap().join(android::KOTLIN);

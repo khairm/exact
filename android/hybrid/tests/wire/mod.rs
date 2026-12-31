@@ -106,6 +106,7 @@ pub struct Node {
     pub underline_offset: Option<f32>,
     /// How far a scroller draws past its edges, sideways and up and down.
     pub clip_past: Option<[f32; 2]>,
+    pub sticky: bool,
     /// Whether a line that is too long keeps both of its ends.
     pub cuts_middle: bool,
     pub max_lines: u32,
@@ -481,6 +482,7 @@ impl Mirror {
                 let rect = [r.f32(), r.f32(), r.f32(), r.f32()];
                 node.clip = (bits & 1 != 0).then_some(rect);
                 node.clip_past = (bits & 2 != 0).then(|| [r.f32(), r.f32()]);
+                node.sticky = bits & 4 != 0;
             }
             if mask & MASK_SCROLL != 0 {
                 let (w, h, _lo, _hi) = (r.f32(), r.f32(), r.f32(), r.f32());

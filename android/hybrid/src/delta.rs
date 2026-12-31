@@ -688,7 +688,7 @@ impl Session {
                     continue;
                 };
                 let mut mask = masks.get(&id).copied().unwrap_or(0);
-                let (generation, disabled) = sent_state(&item.node);
+                let (generation, disabled, sticky) = sent_state(&item.node);
                 let sent = self.sent_nodes.get(&id);
                 let is_new = sent.map(|s| s.0) != Some(generation);
                 if force_full || is_new {
@@ -706,6 +706,9 @@ impl Session {
                     // A disabled box's fade is in its opacity.
                     if sent.is_some_and(|s| s.1 != disabled) {
                         mask |= MASK_TEXT_STYLE;
+                    }
+                    if sent.is_some_and(|s| s.2 != sticky) {
+                        mask |= MASK_CLIP;
                     }
                     #[cfg(exact_native)]
                     if (mask & MASK_GEOM) != 0
@@ -1020,9 +1023,14 @@ impl Session {
 
             if mask & MASK_CLIP != 0 {
                 let clip = self.snapshot.row::<ClipRect>(id);
-                // Bit 1 announces how far past the edges a scroller draws.
+                // Bit 1 announces how far past the edges a scroller draws. Bit 2 is a sticky box.
                 let past = sparse::scroll_clip(&self.snapshot, id);
-                buf.push(u8::from(clip.is_some()) | (u8::from(past.is_some()) << 1));
+                let sticky = n.flags & flag::STICKYTOPHEADER != 0;
+                buf.push(
+                    u8::from(clip.is_some())
+                        | (u8::from(past.is_some()) << 1)
+                        | (u8::from(sticky) << 2),
+                );
                 push_floats(
                     &mut buf,
                     clip.map_or([0.; 4], |(c, _)| [c.x, c.y, c.width, c.height]),

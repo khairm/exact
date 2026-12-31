@@ -42,6 +42,7 @@ echo "$f"
             "has_scroll_drags",
             "scroll/ScrollDrags.kt",
         ),
+        ("StickyStub.kt", "has_sticky", "scroll/Sticky.kt"),
         ("SwipeRowsStub.kt", "has_swipe_rows", "scroll/SwipeRows.kt"),
         (
             "PointerInputStub.kt",

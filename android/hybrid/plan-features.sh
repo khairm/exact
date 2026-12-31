@@ -136,6 +136,7 @@ read_plan_features() {
         sound_session:--has-sounds= \
         has_source_pictures:--has-source-pictures \
         has_status_bar:--has-status-bar-style \
+        has_sticky:--has-sticky \
         has_swipe_rows:--has-swipe-rows \
         has_swipe_toggles:--has-swipe-toggles \
         has_text_box:--has-text-box \

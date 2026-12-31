@@ -196,6 +196,14 @@ pub fn scroll_clip_margin(plan: &Plan) -> bool {
     binds_property(plan, crate::vocab::PropId::ScrollClipMargin)
 }
 
+/// Whether a box can have `position: sticky`.
+pub fn sticky_boxes(plan: &Plan) -> bool {
+    plan.bindings.iter().any(|b| {
+        b.is_style(crate::vocab::StyleId::PositionType)
+            && b.direct_text(plan).is_none_or(|word| word == "sticky")
+    })
+}
+
 /// Whether a page asks its sheet to reach the top of the screen.
 pub fn full_size_content(plan: &Plan) -> bool {
     binds_property(plan, crate::vocab::PropId::NavigationFullSizeContent)

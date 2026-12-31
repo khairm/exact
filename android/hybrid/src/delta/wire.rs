@@ -21,8 +21,9 @@ pub(crate) const MASK_META_STR: u8 = 1 << 7;
 pub(crate) const MASK_ALL: u8 = 0xFF;
 
 /// What `Session::sent_nodes` keeps of a node.
-pub(super) fn sent_state(n: &Node) -> (u32, bool) {
-    (n.generation, n.flags & flag::DISABLED != 0)
+pub(super) fn sent_state(n: &Node) -> (u32, bool, bool) {
+    let has = |flag| n.flags & flag != 0;
+    (n.generation, has(flag::DISABLED), has(flag::STICKYTOPHEADER))
 }
 
 #[inline]

@@ -242,6 +242,7 @@ class SceneState : SlotOwner() {
     internal val uniform = uniformPage()
     internal var scrollRequests: HashMap<Int, ScrollRequest>? = null
     val scrollAncestors = HashSet<Int>(32)
+    internal val sticky = StickyBoxes()
     internal val motionIds = HashSet<Int>()
     val gestureNodeIds = HashSet<Int>(8)
     val gestureAncestors = HashSet<Int>(32)
@@ -316,6 +317,7 @@ class SceneState : SlotOwner() {
         if (ELEMENT_ACTIONS) forgetElementActions(node)
         if (SHORTCUTS) forgetShortcuts(node)
         if (SCROLL_ZOOM) node.forgetZoom()
+        if (STICKY) removeSticky(node)
         if (nodePool.size < 512) {
             node.reset(0)
             node.renderNode = null
@@ -784,6 +786,10 @@ class SceneState : SlotOwner() {
                 node.clipW = buf.float
                 node.clipH = buf.float
                 if (SCROLL_CLIP) node.readScrollClip(clip, buf)
+                if (STICKY && readSticky(node, clip)) {
+                    if (trackAx) axTopologyChanged = true
+                    if (EXACT_NATIVE_VIEWS_ENABLED && trackNativeViews) nvLayoutTouched = true
+                }
             }
 
             if ((mask and MASK_SCROLL) != 0) {
@@ -1057,6 +1063,8 @@ class SceneState : SlotOwner() {
             scrollAncestors.clear()
             for (sid in scrollableIds) markAncestors(sid, scrollAncestors)
         }
+
+        if (STICKY) placeSticky()
 
         if (SCROLL_SNAP) keepStops(nodes, { LIST_PLACEMENT && placements.owns(it) }) {
             dirtyVisual.add(it.id)

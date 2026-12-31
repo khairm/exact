@@ -205,6 +205,44 @@ fn seeded_a_reader_moves_a_slider() {
 }
 
 #[test]
+fn a_reader_hears_the_value_of_a_slider_that_the_app_builds() {
+    let mut display = open(
+        r#"component App:
+  state level = 10
+  state off = false
+  action turn(key: string):
+    level = key == "ArrowRight" ? level + 1 : level
+  action hold:
+    level = level + 5
+  action stop:
+    off = true
+  view:
+    column width=300:
+      view role="slider" tabindex=0 aria-label="Level" aria-valuenow=level aria-valuemin=0 aria-valuemax=50 aria-valuetext=`at ${level}` aria-disabled=off width=200 height=44 touch-action="pan-y" pointerdown=hold keydown=turn testId="rail"
+      button "Stop" press=stop testId="stop"
+"#,
+    );
+    let watch = read(&mut display);
+    let slider = |watch: &Watch| {
+        let tree = watch.tree();
+        let found = tree.items.iter().find(|e| e.kind == Kind::Slider);
+        let e = found.expect("a slider").clone();
+        assert!(e.read_only);
+        (e.name, e.range, e.value, e.enabled)
+    };
+    let says = |level: f64, enabled| {
+        let range = Some([level, 0., 50., 0., 0.]);
+        ("Level".into(), range, Some(format!("at {level}")), enabled)
+    };
+    assert_eq!(slider(&watch), says(10., true));
+    key(&mut display, "Tab");
+    key(&mut display, "ArrowRight");
+    assert_eq!(slider(&watch), says(11., true));
+    click(&mut display, "stop");
+    assert_eq!(slider(&watch), says(11., false));
+}
+
+#[test]
 fn seeded_only_determinate_progress_has_a_range() {
     let mut display = open(PAGE);
     let watch = read(&mut display);

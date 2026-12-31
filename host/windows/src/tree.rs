@@ -430,7 +430,10 @@ fn build<C: Sources>(
                     id = *top;
                 }
             }
+            let own = Some(node).filter(|_| kind == Kind::Slider);
+            let own = own.and_then(|node| host.own_slider(node));
             let value = match kind {
+                Kind::Slider => own.as_ref().and_then(|own| own.text.clone()),
                 Kind::Field { secure: false } => Some(written(node).unwrap_or_default()),
                 #[cfg(feature = "toggles")]
                 Kind::Choice => host
@@ -439,6 +442,10 @@ fn build<C: Sources>(
                 _ => None,
             };
             let range = match (kind, authored) {
+                (Kind::Slider, _) if own.is_some() => {
+                    let range = own.as_ref().and_then(|own| own.range);
+                    range.map(|[value, min, max]| [value, min, max, 0., 0.])
+                }
                 #[cfg(feature = "slider")]
                 (Kind::Slider, _) => host
                     .slider_value(node)
@@ -479,13 +486,14 @@ fn build<C: Sources>(
                 }),
                 bounds,
                 state: states,
-                enabled: usable,
+                enabled: usable && !own.as_ref().is_some_and(|own| own.disabled),
                 description,
                 keys: facts.and_then(|m| m.aria_keyshortcuts.clone()),
                 multiline: flags & flag::FIELDMULTILINE != 0,
-                read_only: facts
-                    .and_then(|m| m.preferences.as_ref())
-                    .is_some_and(|p| p.read_only),
+                read_only: own.is_some()
+                    || facts
+                        .and_then(|m| m.preferences.as_ref())
+                        .is_some_and(|p| p.read_only),
                 focusable: (flags & reach != 0 || host.text_action(node)) && usable,
                 focused: host.focus() == Some(node),
                 parent,

@@ -66,3 +66,52 @@ exact-source-folder fork-only
   cli/tests/arguments.rs
   contract/cli/src/root.rs
   llp/1174-an-app-without-rust-is-checked-and-web-built-without-rust.rfc.md
+
+android-square-dialogs issue-16944
+  android/hybrid/app/src/main/java/exact/android/dialogs/ExactDialogHost.kt
+  android/hybrid/app/src/main/java/exact/android/dialogs/SheetPredictiveBackState.kt
+  android/hybrid/src/dialogs.rs
+  android/hybrid/src/route_sheets.rs
+  android/hybrid/tests/dialogs/backdrops.rs
+  android/hybrid/tests/jvm/DialogSheetTest.kt
+  engine/core-engine/src/dialogs.rs
+
+android-sticky-boxes issue-16943
+  android/hybrid/app/src/main/java/exact/android/ExactCanvasView.kt
+  android/hybrid/app/src/main/java/exact/android/LayoutMotionStub.kt
+  android/hybrid/app/src/main/java/exact/android/Scene.kt
+  android/hybrid/app/src/main/java/exact/android/ScenePositions.kt
+  android/hybrid/app/src/main/java/exact/android/ScrollClipStub.kt
+  android/hybrid/app/src/main/java/exact/android/StickyStub.kt
+  android/hybrid/app/src/main/java/exact/android/layout/LayoutMotion.kt
+  android/hybrid/app/src/main/java/exact/android/scroll/ScrollClip.kt
+  android/hybrid/app/src/main/java/exact/android/scroll/Sticky.kt
+  android/hybrid/build.sh
+  android/hybrid/compile/compile-only.txt
+  android/hybrid/compile/windows.rs
+  android/hybrid/host-sources.sh
+  android/hybrid/plan-features.sh
+  android/hybrid/src/delta.rs
+  android/hybrid/src/delta/wire.rs
+  android/hybrid/src/session_state.rs
+  android/hybrid/tests/build_script/host_sources.rs
+  android/hybrid/tests/jvm/GestureHandoffTest.java
+  android/hybrid/tests/jvm/StickyTest.java
+  android/hybrid/tests/jvm/plain_classes.rs
+  android/hybrid/tests/jvm_regressions.rs
+  android/hybrid/tests/native_views.rs
+  android/hybrid/tests/session.rs
+  android/hybrid/tests/wire/mod.rs
+  android/tool/src/hybrid_verify/package/tests/features.rs
+  engine/core-engine/src/publication_helpers.rs
+  engine/core-link/src/command.rs
+  engine/core-plan/src/host_properties.rs
+
+windows-label-underline issue-16941
+  host/windows/src/labels.rs
+  host/windows/src/labels/runs.rs
+  host/windows/tests/labels.rs
+
+windows-thin-scrollbars issue-16942
+  host/linux/src/bars.rs
+  host/windows/app/tests/scrollers.rs

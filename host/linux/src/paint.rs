@@ -949,7 +949,8 @@ fn node<'scene, const HARDWARE: bool>(
         true
     } else if kind == Kind::Select && !delegated {
         finish::<HARDWARE>(&mut out.frame, batch, native);
-        toggles::select(view, &mut out.frame, id, rect, from.clip, look, native);
+        let ink = label_ink();
+        toggles::select(view, &mut out.frame, id, rect, from.clip, look, ink, native);
         true
     } else if kind == Kind::Progress && !delegated {
         finish::<HARDWARE>(&mut out.frame, batch, native);

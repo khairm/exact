@@ -34,6 +34,7 @@ fn bend(frame: &mut Frame, rect: Rect, clip: Clip, ink: u32, points: [(f32, f32)
 }
 
 /// The shown option in a field's face, with a mark that says it opens.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn select(
     view: &View<'_>,
     frame: &mut Frame,
@@ -41,8 +42,10 @@ pub(super) fn select(
     bounds: Rect,
     clip: Clip,
     (palette, alpha, flags): (Palette, u32, u32),
+    authored_ink: u32,
     native: &mut impl Native,
 ) {
+    let bare = flags & flag::FIELDBARE != 0;
     let (disabled, rtl) = (flags & flag::DISABLED != 0, flags & flag::LAYOUTRTL != 0);
     let grid = native.grid();
     let rect = grid.rect(bounds);
@@ -56,24 +59,30 @@ pub(super) fn select(
     let line = palette.tone(Tone::Edge, [0x868686ff, 0x9a9a9aff]);
     let ink = match disabled {
         true => palette.tone(Tone::Quiet, [0x767676ff, 0x9a9a9aff]),
+        false if bare => authored_ink,
         false => palette.canvas_text(),
     };
-    frame.fill(rect, shape, inside, faded(ground, alpha));
-    let edge = [faded(line, alpha); 4];
-    frame.border(rect, shape, grid.widths(bounds, [1; 4]), edge, inside);
-    let mark = Rect::new(
-        bounds.x + bounds.w - MARK - 8,
-        bounds.y + (bounds.h - MARK) / 2,
-        MARK,
-        MARK,
-    );
-    let device = grid.rect(mark.mirror(bounds, rtl));
-    bend(frame, device, inside, faded(ink, alpha), CHEVRON);
+    if !bare {
+        frame.fill(rect, shape, inside, faded(ground, alpha));
+        let edge = [faded(line, alpha); 4];
+        frame.border(rect, shape, grid.widths(bounds, [1; 4]), edge, inside);
+        let mark = Rect::new(
+            bounds.x + bounds.w - MARK - 8,
+            bounds.y + (bounds.h - MARK) / 2,
+            MARK,
+            MARK,
+        );
+        let device = grid.rect(mark.mirror(bounds, rtl));
+        bend(frame, device, inside, faded(ink, alpha), CHEVRON);
+    }
     let choices = exact_core_engine::forms::Choices::read(view.snapshot, id);
     let shown = choices.and_then(|c| Some(c.options.get(c.selected?)?.lines().0.to_owned()));
     let text = shown.unwrap_or_default();
-    let place = Rect::new(bounds.x + 9, bounds.y, bounds.w - MARK - 24, bounds.h);
-    let place = place.mirror(bounds, rtl);
+    let place = if bare {
+        face::content(view, id, bounds, [0; 4])
+    } else {
+        Rect::new(bounds.x + 9, bounds.y, bounds.w - MARK - 24, bounds.h).mirror(bounds, rtl)
+    };
     let label = Label {
         id,
         face: id,

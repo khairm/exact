@@ -1236,7 +1236,8 @@ impl<const DATA: bool, const EDITS: bool, const ROUTES: bool, const SELECT: u32>
                 if run {
                     runs.extend(&item.children);
                 }
-                let typed = run || item.node.kind == Kind::Field as u32;
+                let bare = item.node.flags & exact_scene::flag::FIELDBARE != 0;
+                let typed = run || bare || item.node.kind == Kind::Field as u32;
                 presentation::<SPARSE>(session.core(), row, &style, typed, &mut meta);
                 #[cfg(feature = "markdown-pieces")]
                 if meta.markup_markdown && item.node.kind == Kind::Text as u32 {

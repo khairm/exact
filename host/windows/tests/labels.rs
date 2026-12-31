@@ -150,6 +150,34 @@ mod native {
     }
 
     #[test]
+    fn an_underline_shows_at_every_display_scale() {
+        for (decoration, dpi) in [
+            ("none", 240),
+            ("underline", 96),
+            ("underline", 144),
+            ("underline", 240),
+        ] {
+            let source = format!(
+                r##"component App:
+  view:
+    column width="100%" height="100%" background-color="#ffffff":
+      text "llllllll" font-size=13 line-height="15px" text-decoration="{decoration}"
+"##
+            );
+            let program = compile(&source).with_directwrite();
+            let size = (100 * dpi / 96, 40 * dpi / 96);
+            let mut view = Display::open(&program, size, dpi, || {}).unwrap();
+            let pixels = &show(&mut view, Expose).frame.pixels;
+            let rows = pixels.chunks_exact(size.0 as usize);
+            // Only a line under the letters joins their stems.
+            let line = rows.flat_map(|row| row.split(|&p| p == 0xffffffff));
+            let line = line.map(<[u32]>::len).max().unwrap() as u32;
+            let joined = line > 20 * dpi / 96;
+            assert_eq!(joined, decoration == "underline", "{line} at {dpi}");
+        }
+    }
+
+    #[test]
     fn seeded_directwrite_marks_each_visual_segment_after_an_emoji() -> windows::core::Result<()> {
         use windows::Win32::Graphics::DirectWrite::*;
         let frame = render_at(super::SEGMENTS, (156, 320), 96);

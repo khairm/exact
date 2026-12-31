@@ -38,6 +38,13 @@ fn a_design_colour_replaces_the_system_colour_of_its_role() {
 }
 
 #[test]
+fn a_design_colour_can_have_the_bare_name_of_a_role() {
+    let own = exact_vector::bake_android(&compile("", "fill=\"#112233\"")).unwrap();
+    let named = exact_vector::bake_android(&compile("fill=\"#112233\"", "fill=\"fill\""));
+    assert_eq!(named.unwrap(), own);
+}
+
+#[test]
 fn only_apple_hosts_draw_a_system_colour() {
     let role = compile("", "fill=\"-exact-secondary-grouped-background\"");
     for bake in [exact_vector::bake, exact_vector::bake_android] {

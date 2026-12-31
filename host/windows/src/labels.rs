@@ -625,7 +625,11 @@ impl Labels {
         // `GetOverhangMetrics` leaves out the lines that the renderer draws. An underline is less
         // than an em below the glyphs and as wide as their advances.
         let line = match &nested {
-            Some(runs) => runs.spans.iter().map(|s| s.face.underlined()).fold(0., f32::max),
+            Some(runs) => runs
+                .spans
+                .iter()
+                .map(|s| s.face.underlined())
+                .fold(0., f32::max),
             None => face.underlined(),
         };
         // The brush of a run holds its own opacity.

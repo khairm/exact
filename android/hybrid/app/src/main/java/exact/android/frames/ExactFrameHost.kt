@@ -219,7 +219,7 @@ internal class ExactFrameHost(
                         val done = window ?: return@windowOf
                         window = null
                         // The window is still in its own callback.
-                        web.post { done.destroy() }
+                        canvas.post { done.destroy() }
                         if (url == null) Log.w(TAG, BLOCKED)
                         else send(FrameDocument.WINDOW, message = if (dialog) "new-window" else "foreground-tab", destination = url)
                     }
@@ -382,6 +382,7 @@ internal class ExactFrameHost(
             canvas.invalidate()
             removeView(web)
             window?.destroy()
+            window = null
             web.destroy()
         }
 

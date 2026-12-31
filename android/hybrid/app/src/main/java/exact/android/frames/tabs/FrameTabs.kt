@@ -1,6 +1,7 @@
 package exact.android
 
 import android.os.Message
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -63,6 +64,9 @@ internal fun windowOf(tab: WebView, page: FrameDocument, asked: Message, open: (
             if (request.url.scheme != "about") open(request.url.toString().takeIf { FrameDocument.link(request.url.scheme) })
             return true
         }
+
+        // Android ends an app that does not take this.
+        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail) = true.also { open(null) }
     }
     (asked.obj as WebView.WebViewTransport).webView = window
     asked.sendToTarget()

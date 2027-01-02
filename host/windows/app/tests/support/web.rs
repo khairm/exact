@@ -736,6 +736,7 @@ fn seeded_tab_goes_through_a_document() -> Result<()> {
     const TAB: (usize, isize) = (0x09, 0x0f);
     const ENTER: (usize, isize) = (0x0d, 0x1c);
     const F8: (usize, isize) = (0x77, 0x42);
+    const ESCAPE: (usize, isize) = (0x1b, 0x01);
     unsafe fn check(desktop: &HSTRING, program: &Path) -> Result<()> {
         let window = Window::open_with(desktop, program, Some(&[QUIET]))?;
         let app = window.hwnd;
@@ -761,7 +762,7 @@ fn seeded_tab_goes_through_a_document() -> Result<()> {
         // takes the keyboard and gives it back.
         until("Second", || window.find("Second")).SetFocus()?;
         window.shows("Links: focus second");
-        key(links, F8)?;
+        key(links, ESCAPE)?;
         window.shows("Behind: left");
         until("the page to have the keyboard", || keyboard(&window));
         key(app, ENTER)?;

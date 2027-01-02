@@ -314,7 +314,7 @@ fn seeded_tab_goes_through_the_documents_of_a_page() {
     // A click gives a document the keyboard. A dialog takes it and gives it back.
     hear(&mut app, Heard::Entered(links));
     assert_eq!(turn(&mut app, "links"), Some((4, At::End)));
-    assert_eq!(app.host.page_chords(), ["F8", "Control+K"]);
+    assert_eq!(app.host.page_chords(), ["Escape", "F8", "Control+K"]);
     send(&mut app, Input::Stroke("F8", held(false), false));
     assert!(focus(&app, "yes") && turn(&mut app, "links").is_none());
     // Tab stays in the dialog.

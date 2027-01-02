@@ -226,7 +226,8 @@ impl<
                 let edits = key.len() == 1 && "acvxyz".contains(&key.to_ascii_lowercase());
                 let plain = !(held.alt || held.meta);
                 let function = key.len() > 1 && key.starts_with('F');
-                (held.control || held.meta || function) && !(edits && plain)
+                let escape = key == "Escape" && !(held.shift || held.alt);
+                (held.control || held.meta || function || escape) && !(edits && plain)
             })
         };
         let chords = chords.flat_map(str::split_ascii_whitespace);

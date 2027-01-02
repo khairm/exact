@@ -241,3 +241,11 @@ android-frame-reload-revives fork-only
 
 android-tab-types fork-only
   android/hybrid/app/src/main/java/exact/android/frames/tabs/FrameTabs.kt
+
+windows-escape-for-the-app fork-only
+  docs/site/pages/platforms/windows.md
+  host/linux/src/host/pages.rs
+  host/windows/app/tests/fixtures/tab/app.contract
+  host/windows/app/tests/frames.rs
+  host/windows/app/tests/support/web.rs
+  llp/1271.009-windows-iframe.rfc.md
